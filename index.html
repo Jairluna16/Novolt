@@ -10,143 +10,536 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script async defer src="https://apis.google.com/js/api.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; overflow: hidden; }
+        /* ============================================
+           SISTEMA DE DISEÑO PREMIUM · NOVOLT
+           Basado en: superficies, hairline borders,
+           sombras multicapa, tipografía neo-grotesque
+        ============================================ */
+        :root {
+            /* Superficies por capas (crema → blanco) */
+            --bg-base: #F7F7F5;
+            --bg-subtle: #EFEFED;
+            --bg-surface: #FFFFFF;
+
+            /* Texto */
+            --text-primary: #18181B;
+            --text-secondary: #6B7280;
+            --text-tertiary: #9CA3AF;
+
+            /* Bordes hairline */
+            --border-hairline: rgba(0, 0, 0, 0.06);
+            --border-strong: rgba(0, 0, 0, 0.10);
+
+            /* Sombras multicapa */
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.03), 0 1px 3px rgba(0, 0, 0, 0.02);
+            --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 8px -2px rgba(0, 0, 0, 0.04);
+            --shadow-lg: 0 4px 6px -2px rgba(0, 0, 0, 0.04), 0 12px 24px -4px rgba(0, 0, 0, 0.08);
+
+            /* Paleta pastel baja saturación */
+            --pastel-amber: #FEF3C7;
+            --pastel-amber-text: #92400E;
+            --pastel-blue: #DBEAFE;
+            --pastel-blue-text: #1E40AF;
+            --pastel-purple: #EDE9FE;
+            --pastel-purple-text: #5B21B6;
+            --pastel-emerald: #D1FAE5;
+            --pastel-emerald-text: #065F46;
+            --pastel-rose: #FCE7F3;
+            --pastel-rose-text: #9F1239;
+            --pastel-peach: #FFEDD5;
+            --pastel-peach-text: #9A3412;
+            --pastel-mint: #D1FAE5;
+            --pastel-mint-text: #065F46;
+        }
+
+        * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-base);
+            overflow: hidden;
+            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.011em;
+            color: var(--text-primary);
+        }
+
+        /* Números tabulares en toda la app */
+        .tabular { font-variant-numeric: tabular-nums; }
+
+        /* Títulos con tracking negativo */
+        h1, h2, h3 { letter-spacing: -0.02em; }
+
+        /* Scrollbar minimal */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .fade-in { animation: fadeIn 0.3s ease-in-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-        .glass { background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.3); }
-        .toast-enter { animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-        
-        .brand-solid { background-color: #0f172a; }
-        .brand-solid:hover { background-color: #1e293b; }
-        .sidebar-bg { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); }
-        .login-bg { background: radial-gradient(circle at 20% 20%, rgba(15,23,42,0.08) 0%, transparent 55%), radial-gradient(circle at 80% 80%, rgba(15,23,42,0.05) 0%, transparent 50%), linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); }
-        .nav-active { background-color: #0f172a; color: white !important; box-shadow: 0 4px 12px rgba(15,23,42,0.2); }
-        .nav-active i { color: white !important; }
-        
-        .chat-panel { height: calc(100vh - 3rem); }
-        .card-glow:hover { box-shadow: 0 10px 30px -10px rgba(15,23,42,0.12); }
+        ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.10); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.18); }
+
+        /* ============================================
+           TARJETAS · Hairline border + sombra multicapa
+        ============================================ */
+        .card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 12px;
+            box-shadow: var(--shadow-md);
+            transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1),
+                        box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1),
+                        border-color 0.2s ease;
+        }
+
+        .card-hover:hover {
+            border-color: var(--border-strong);
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-1px);
+        }
+
+        /* Card principal (el workspace) */
+        .card-elevated {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 16px;
+            box-shadow: var(--shadow-md);
+        }
+
+        /* Card interna (nested radius 16-8=8) */
+        .card-inner {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 8px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* ============================================
+           BOTONES · tipo píldora, sombras internas
+        ============================================ */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: -0.005em;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border-hairline);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            box-shadow: 
+                inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                var(--shadow-sm);
+            transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn:hover {
+            border-color: var(--border-strong);
+            box-shadow: 
+                inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                0 2px 4px rgba(0, 0, 0, 0.05);
+            transform: translateY(-0.5px);
+        }
+        .btn:active { transform: translateY(0); }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #1F2937 0%, #111827 100%);
+            color: white;
+            border-color: rgba(0, 0, 0, 0.4);
+            box-shadow: 
+                inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                0 1px 2px rgba(0, 0, 0, 0.15),
+                0 4px 12px -4px rgba(0, 0, 0, 0.25);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(180deg, #111827 0%, #0F172A 100%);
+            border-color: rgba(0, 0, 0, 0.6);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            border-color: transparent;
+            box-shadow: none;
+        }
+        .btn-ghost:hover {
+            background: var(--bg-subtle);
+            border-color: var(--border-hairline);
+        }
+
+        /* ============================================
+           BADGES / PILLS · pastel baja saturación
+        ============================================ */
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            padding: 3px 8px;
+            border-radius: 9999px;
+            border: 1px solid;
+        }
+        .pill-pendiente { background: var(--pastel-amber); color: var(--pastel-amber-text); border-color: rgba(146, 64, 14, 0.15); }
+        .pill-completo   { background: var(--pastel-blue); color: var(--pastel-blue-text); border-color: rgba(30, 64, 175, 0.15); }
+        .pill-inscrito   { background: var(--pastel-purple); color: var(--pastel-purple-text); border-color: rgba(91, 33, 182, 0.15); }
+        .pill-conforme   { background: var(--pastel-emerald); color: var(--pastel-emerald-text); border-color: rgba(6, 95, 70, 0.15); }
+        .pill-rechazado  { background: var(--pastel-rose); color: var(--pastel-rose-text); border-color: rgba(159, 18, 57, 0.15); }
+
+        /* ============================================
+           INPUTS · fondo sutil, hairline border
+        ============================================ */
+        .input {
+            width: 100%;
+            background: var(--bg-base);
+            border: 1px solid var(--border-hairline);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 13px;
+            color: var(--text-primary);
+            transition: all 0.15s ease;
+            outline: none;
+        }
+        .input:focus {
+            background: var(--bg-surface);
+            border-color: rgba(0, 0, 0, 0.25);
+            box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.04);
+        }
+        .input::placeholder { color: var(--text-tertiary); }
+
+        /* ============================================
+           SCRUBBER · control con relleno interno
+           (Imagen 5 del documento de referencia)
+        ============================================ */
+        .scrubber {
+            position: relative;
+            height: 36px;
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-hairline);
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            cursor: ew-resize;
+            user-select: none;
+        }
+        .scrubber-fill {
+            position: absolute;
+            top: 0; left: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.05);
+            border-radius: 8px;
+            z-index: 1;
+            transition: width 0.2s cubic-bezier(0.2, 0, 0, 1);
+        }
+        .scrubber-content {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        /* ============================================
+           FILAS RAYADAS · estado histórico/rechazado
+           (Imagen 4 del documento de referencia)
+        ============================================ */
+        .row-striped {
+            background-image: repeating-linear-gradient(
+                -45deg,
+                transparent,
+                transparent 4px,
+                rgba(0, 0, 0, 0.022) 4px,
+                rgba(0, 0, 0, 0.022) 8px
+            );
+        }
+
+        /* ============================================
+           SIDEBAR · superficie elevada
+        ============================================ */
+        .sidebar {
+            background: var(--bg-subtle);
+            border-right: 1px solid var(--border-hairline);
+        }
+
+        /* Panel de inbox con fondo base */
+        .inbox-panel {
+            background: var(--bg-base);
+            border-right: 1px solid var(--border-hairline);
+        }
+
+        /* ============================================
+           NAV BUTTON
+        ============================================ */
+        .nav-btn {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            border-radius: 10px;
+            transition: all 0.15s ease;
+            color: var(--text-tertiary);
+            border: 1px solid transparent;
+        }
+        .nav-btn:hover {
+            color: var(--text-primary);
+            background: rgba(0, 0, 0, 0.03);
+        }
+        .nav-btn.active {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            border-color: var(--border-hairline);
+            box-shadow: 
+                inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                var(--shadow-sm);
+        }
+        .nav-btn.active i { color: var(--text-primary); }
+
+        /* ============================================
+           CHAT BURBUJAS
+        ============================================ */
+        .chat-bubble-me {
+            background: linear-gradient(180deg, #1F2937 0%, #111827 100%);
+            color: white;
+            border-radius: 12px 12px 4px 12px;
+        }
+        .chat-bubble-other {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            border: 1px solid var(--border-hairline);
+            border-radius: 12px 12px 12px 4px;
+        }
+        .chat-bubble-system {
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-hairline);
+            font-size: 10px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 500;
+        }
+
+        /* ============================================
+           ANIMACIONES
+        ============================================ */
+        .fade-in { animation: fadeIn 0.3s cubic-bezier(0.2, 0, 0, 1); }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .toast-enter { animation: slideInRight 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes slideInRight {
+            from { transform: translateX(110%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* ============================================
+           ESTADOS DRAG (para cuando implementemos DnD)
+        ============================================ */
+        .is-dragging {
+            transform: scale(1.02) rotate(0.5deg);
+            box-shadow:
+                0 12px 24px -4px rgba(0, 0, 0, 0.08),
+                0 4px 6px -2px rgba(0, 0, 0, 0.04);
+            z-index: 50;
+            cursor: grabbing;
+        }
+
+        /* ============================================
+           SKELETON / DOTTED PROGRESS
+        ============================================ */
+        .dotted-progress {
+            display: inline-flex;
+            gap: 3px;
+        }
+        .dotted-progress span {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.08);
+        }
+        .dotted-progress span.filled {
+            background: var(--text-primary);
+        }
+
+        /* ============================================
+           AVATARES APILADOS
+        ============================================ */
+        .avatar-stack {
+            display: inline-flex;
+        }
+        .avatar-stack > * {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid var(--bg-surface);
+            margin-left: -6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: 600;
+            color: white;
+        }
+        .avatar-stack > *:first-child { margin-left: 0; }
+
+        /* ============================================
+           DIVIDER
+        ============================================ */
+        .divider {
+            height: 1px;
+            background: var(--border-hairline);
+            border: none;
+            margin: 0;
+        }
     </style>
 </head>
-<body class="text-slate-800 h-screen w-full flex text-sm font-normal">
+<body class="h-screen w-full flex">
 
-    <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none"></div>
+    <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- PANTALLA DE LOGIN -->
-    <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center login-bg">
-        <div class="w-full max-w-md p-8">
-            <div class="bg-white/90 backdrop-blur-xl border border-white/60 rounded-3xl p-8 shadow-2xl shadow-slate-300/40">
+    <!-- ============================================
+         LOGIN
+    ============================================ -->
+    <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center"
+         style="background: radial-gradient(circle at 20% 20%, rgba(0,0,0,0.02) 0%, transparent 55%), radial-gradient(circle at 80% 80%, rgba(0,0,0,0.02) 0%, transparent 50%), var(--bg-base);">
+        <div class="w-full max-w-[400px] p-6">
+            <div class="card-elevated p-8" style="border-radius: 20px;">
                 <div class="text-center mb-8">
-                    <img src="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png" alt="Novolt" class="w-24 h-24 object-contain mx-auto mb-3">
-                    <h1 class="text-3xl font-bold tracking-tight text-slate-900 mb-1">Novolt</h1>
-                    <p class="text-xs text-slate-500 font-medium uppercase tracking-widest">Sistema de Gestión</p>
+                    <img src="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png" alt="Novolt" class="w-20 h-20 object-contain mx-auto mb-4">
+                    <h1 class="text-[26px] font-semibold tracking-tight mb-1" style="color: var(--text-primary);">Novolt</h1>
+                    <p class="text-[10px] font-medium uppercase tracking-[0.14em]" style="color: var(--text-tertiary);">Sistema de Gestión</p>
                 </div>
 
                 <form id="loginForm" onsubmit="event.preventDefault(); hacerLogin();" class="space-y-4">
                     <div>
-                        <label class="block text-[10px] font-medium text-slate-500 mb-1.5 uppercase tracking-widest">Correo Electrónico</label>
+                        <label class="block text-[10px] font-semibold mb-1.5 uppercase tracking-[0.1em]" style="color: var(--text-secondary);">Correo Electrónico</label>
                         <div class="relative">
-                            <i class="ph ph-envelope absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                            <input type="email" id="loginEmail" required placeholder="tu@correo.com" class="w-full bg-slate-50 border border-slate-200 pl-10 pr-4 py-3 rounded-xl text-sm focus:border-slate-900 focus:ring-2 focus:ring-slate-200 outline-none transition-all">
+                            <i class="ph ph-envelope absolute left-3 top-1/2 -translate-y-1/2 text-[15px]" style="color: var(--text-tertiary);"></i>
+                            <input type="email" id="loginEmail" required placeholder="tu@correo.com"
+                                   class="input pl-10" style="padding: 10px 12px 10px 38px;">
                         </div>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-medium text-slate-500 mb-1.5 uppercase tracking-widest">Contraseña</label>
+                        <label class="block text-[10px] font-semibold mb-1.5 uppercase tracking-[0.1em]" style="color: var(--text-secondary);">Contraseña</label>
                         <div class="relative">
-                            <i class="ph ph-lock-key absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                            <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-200 pl-10 pr-4 py-3 rounded-xl text-sm focus:border-slate-900 focus:ring-2 focus:ring-slate-200 outline-none transition-all">
+                            <i class="ph ph-lock-key absolute left-3 top-1/2 -translate-y-1/2 text-[15px]" style="color: var(--text-tertiary);"></i>
+                            <input type="password" id="loginPassword" required placeholder="••••••••"
+                                   class="input pl-10" style="padding: 10px 12px 10px 38px;">
                         </div>
                     </div>
 
-                    <div id="loginError" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 flex items-start gap-2">
-                        <i class="ph ph-warning-circle text-red-500 text-base flex-shrink-0 mt-0.5"></i>
+                    <div id="loginError" class="hidden text-[11px] rounded-lg p-3 flex items-start gap-2"
+                         style="background: var(--pastel-rose); color: var(--pastel-rose-text); border: 1px solid rgba(159, 18, 57, 0.15);">
+                        <i class="ph ph-warning-circle text-base flex-shrink-0 mt-0.5"></i>
                         <span id="loginErrorText"></span>
                     </div>
 
-                    <button type="submit" id="loginBtn" class="w-full brand-solid text-white text-sm font-medium py-3.5 rounded-xl shadow-lg shadow-slate-900/20 transition-all flex items-center justify-center gap-2 mt-2">
+                    <button type="submit" id="loginBtn" class="btn btn-primary w-full" style="padding: 12px; font-size: 13px; margin-top: 8px;">
                         <span id="loginBtnText">Entrar</span>
                         <i id="loginBtnIcon" class="ph ph-arrow-right"></i>
                         <i id="loginBtnLoader" class="ph ph-circle-notch animate-spin hidden"></i>
                     </button>
                 </form>
 
-                <div class="mt-6 pt-6 border-t border-slate-100 text-center">
-                    <p class="text-[10px] text-slate-400 font-medium uppercase tracking-widest">Novolt © 2026</p>
+                <div class="mt-6 pt-6 text-center" style="border-top: 1px solid var(--border-hairline);">
+                    <p class="text-[10px] font-medium uppercase tracking-[0.14em]" style="color: var(--text-tertiary);">Novolt © 2026</p>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- APP PRINCIPAL -->
+    <!-- ============================================
+         APP PRINCIPAL
+    ============================================ -->
     <div id="appContainer" class="hidden h-screen w-full flex">
 
-        <aside class="w-20 sidebar-bg border-r border-slate-200 flex flex-col items-center py-6 shadow-sm z-20 flex-shrink-0 transition-all relative">
-            <div class="mb-5 flex flex-col items-center">
-                <img src="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png" alt="Novolt" class="w-11 h-11 object-contain">
+        <!-- ============ SIDEBAR NAV ============ -->
+        <aside class="sidebar w-[68px] flex flex-col items-center py-5 z-20 flex-shrink-0">
+            <div class="mb-6 flex items-center justify-center">
+                <img src="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png" alt="Novolt" class="w-9 h-9 object-contain">
             </div>
 
-            <div class="relative group mb-8 flex flex-col items-center">
-                <div id="userAvatar" class="w-10 h-10 bg-slate-900 text-white rounded-xl flex items-center justify-center font-medium shadow-md">
+            <div class="mb-7 flex flex-col items-center">
+                <div id="userAvatar" class="w-9 h-9 rounded-lg flex items-center justify-center text-[11px] font-semibold text-white"
+                     style="background: linear-gradient(180deg, #1F2937 0%, #111827 100%); border: 1px solid rgba(0,0,0,0.4); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);">
                     --
                 </div>
-                <span class="text-[9px] font-medium text-slate-400 uppercase tracking-widest mt-2 pointer-events-none" id="userRoleLabel">--</span>
+                <span class="text-[8px] font-semibold uppercase tracking-[0.12em] mt-2" style="color: var(--text-tertiary);" id="userRoleLabel">--</span>
             </div>
 
-            <nav class="flex flex-col gap-3 w-full px-2" id="mainNav"></nav>
+            <nav class="flex flex-col gap-1.5 w-full px-2" id="mainNav"></nav>
 
-            <div class="mt-auto flex flex-col gap-2">
-                <button onclick="hacerLogout()" title="Cerrar sesión" class="w-10 h-10 text-slate-400 hover:text-red-600 flex items-center justify-center rounded-xl hover:bg-red-50 transition">
-                    <i class="ph ph-sign-out text-xl"></i>
+            <div class="mt-auto flex flex-col gap-1">
+                <button onclick="hacerLogout()" title="Cerrar sesión" class="nav-btn" style="width: 44px; height: 44px; aspect-ratio: auto;">
+                    <i class="ph ph-sign-out text-[17px]"></i>
                 </button>
-                <button class="w-10 h-10 text-slate-400 hover:text-slate-900 flex items-center justify-center rounded-xl hover:bg-slate-100 transition">
-                    <i class="ph ph-gear text-xl"></i>
+                <button class="nav-btn" style="width: 44px; height: 44px; aspect-ratio: auto;">
+                    <i class="ph ph-gear text-[17px]"></i>
                 </button>
             </div>
         </aside>
 
-        <aside class="w-80 sidebar-bg border-r border-slate-200 flex flex-col h-full flex-shrink-0 relative">
-            <div class="glass px-6 py-5 z-10 border-b border-slate-200/60">
-                <h2 class="text-lg font-semibold tracking-tight text-slate-900 flex items-center gap-2">
-                    <i class="ph ph-tray text-slate-700"></i>
-                    Bandeja de Entrada
+        <!-- ============ BANDEJA ============ -->
+        <aside class="inbox-panel w-[300px] flex flex-col h-full flex-shrink-0">
+            <div class="px-5 py-5" style="border-bottom: 1px solid var(--border-hairline);">
+                <h2 class="text-[15px] font-semibold tracking-tight flex items-center gap-2" style="color: var(--text-primary);">
+                    <i class="ph ph-tray text-[16px]" style="color: var(--text-secondary);"></i>
+                    Proyectos
                 </h2>
-                <div class="mt-4 relative">
-                    <i class="ph ph-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
-                    <input type="text" placeholder="Buscar proyecto..." class="w-full bg-white border border-slate-200 pl-9 pr-4 py-2 rounded-xl text-xs focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200 transition-all">
+                <div class="mt-3 relative">
+                    <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[13px]" style="color: var(--text-tertiary);"></i>
+                    <input type="text" placeholder="Buscar..." class="input" style="padding: 7px 10px 7px 32px; font-size: 12px;">
                 </div>
             </div>
-            <div class="flex-1 overflow-y-auto p-4 space-y-2" id="inboxList"></div>
+            <div class="flex-1 overflow-y-auto p-3 space-y-1.5" id="inboxList"></div>
         </aside>
 
-        <main class="flex-1 h-full bg-white overflow-y-auto relative" id="workspace"></main>
+        <!-- ============ WORKSPACE ============ -->
+        <main class="flex-1 h-full overflow-y-auto relative" style="background: var(--bg-base);" id="workspace"></main>
 
+        <!-- ============ ASISTENTE IA ============ -->
         <div class="fixed bottom-6 right-6 z-40">
-            <button onclick="toggleAI()" class="w-12 h-12 brand-solid text-white rounded-full shadow-lg shadow-slate-900/30 flex items-center justify-center hover:scale-105 transition-all">
-                <i class="ph ph-sparkle text-xl"></i>
+            <button onclick="toggleAI()" class="btn btn-primary" style="width: 46px; height: 46px; padding: 0; border-radius: 999px;">
+                <i class="ph ph-sparkle text-[18px]"></i>
             </button>
-            <div id="aiPanel" class="hidden absolute bottom-16 right-0 w-80 bg-white border border-slate-200 rounded-2xl shadow-xl flex flex-col overflow-hidden origin-bottom-right transition-all">
-                <div class="brand-solid p-4 flex justify-between items-center text-white">
+            <div id="aiPanel" class="hidden absolute bottom-16 right-0 w-[340px] card-elevated flex flex-col overflow-hidden" style="border-radius: 14px;">
+                <div class="px-4 py-3 flex justify-between items-center"
+                     style="background: linear-gradient(180deg, #1F2937 0%, #111827 100%); color: white;">
                     <div class="flex items-center gap-2">
-                        <i class="ph ph-sparkle"></i>
-                        <span class="font-medium text-sm">Asistente Novolt</span>
+                        <i class="ph ph-sparkle text-[15px]"></i>
+                        <span class="font-medium text-[13px]">Asistente Novolt</span>
                     </div>
-                    <button onclick="toggleAI()" class="hover:text-slate-300"><i class="ph ph-x"></i></button>
+                    <button onclick="toggleAI()" class="opacity-70 hover:opacity-100 transition"><i class="ph ph-x"></i></button>
                 </div>
-                <div id="aiChat" class="h-64 overflow-y-auto p-4 flex flex-col gap-3 bg-slate-50 text-xs">
-                    <div class="bg-white border border-slate-200 text-slate-700 p-3 rounded-xl rounded-tl-sm self-start shadow-sm w-11/12 leading-relaxed font-medium">
+                <div id="aiChat" class="h-64 overflow-y-auto p-4 flex flex-col gap-2 text-[12px]" style="background: var(--bg-base);">
+                    <div class="chat-bubble-other p-3 text-[12px] leading-relaxed self-start max-w-[90%]">
                         Hola. Conozco el estado actual de todos los proyectos. ¿En qué te puedo ayudar?
                     </div>
                 </div>
-                <div class="p-3 bg-white border-t border-slate-200">
+                <div class="p-3" style="background: var(--bg-surface); border-top: 1px solid var(--border-hairline);">
                     <div class="flex gap-2">
-                        <input type="text" id="aiInput" placeholder="Pregunta algo..." class="flex-1 bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg text-xs focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200" onkeypress="if(event.key === 'Enter') askAI()">
-                        <button onclick="askAI()" class="w-8 h-8 brand-solid text-white rounded-lg flex items-center justify-center transition"><i class="ph ph-paper-plane-right"></i></button>
+                        <input type="text" id="aiInput" placeholder="Pregunta algo..." class="input" style="font-size: 12px; padding: 8px 10px;" onkeypress="if(event.key === 'Enter') askAI()">
+                        <button onclick="askAI()" class="btn btn-primary" style="padding: 8px 10px;">
+                            <i class="ph ph-paper-plane-right text-[13px]"></i>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -174,7 +567,7 @@
         let gapiReady = false;
 
         // ============================================
-        // CATÁLOGO Y ESTADO
+        // CATÁLOGO
         // ============================================
         const catalogoDocumentos = [
             { id: 0, nombre: "Factura", responsable: "cliente" },
@@ -247,12 +640,8 @@
 
         async function hacerLogout() {
             await db.auth.signOut();
-            currentUser = null;
-            currentUserEmail = null;
-            currentUserId = null;
-            currentUserName = null;
-            activeProjectId = null;
-            proyectos = [];
+            currentUser = null; currentUserEmail = null; currentUserId = null; currentUserName = null;
+            activeProjectId = null; proyectos = [];
 
             document.getElementById('appContainer').classList.add('hidden');
             document.getElementById('loginScreen').classList.remove('hidden');
@@ -270,10 +659,7 @@
             currentUserEmail = user.email;
 
             const { data: perfil, error } = await db
-                .from('perfiles')
-                .select('rol, nombre')
-                .eq('id', user.id)
-                .maybeSingle();
+                .from('perfiles').select('rol, nombre').eq('id', user.id).maybeSingle();
 
             if (error || !perfil) {
                 console.error('Error cargando perfil:', error);
@@ -298,9 +684,7 @@
 
         async function verificarSesion() {
             const { data: { session } } = await db.auth.getSession();
-            if (session?.user) {
-                await iniciarAppConSesion(session.user);
-            }
+            if (session?.user) await iniciarAppConSesion(session.user);
         }
 
         db.auth.onAuthStateChange((event) => {
@@ -311,19 +695,11 @@
         });
 
         // ============================================
-        // CARGA DESDE SUPABASE
+        // CARGA
         // ============================================
         async function cargarProyectos() {
-            const { data: proys, error: errP } = await db
-                .from('proyectos')
-                .select('*')
-                .order('created_at', { ascending: false });
-
-            if (errP) {
-                console.error('Error cargando proyectos:', errP);
-                showToast('Error al cargar proyectos', 'error');
-                return;
-            }
+            const { data: proys, error: errP } = await db.from('proyectos').select('*').order('created_at', { ascending: false });
+            if (errP) { console.error(errP); showToast('Error al cargar proyectos', 'error'); return; }
 
             const { data: docs } = await db.from('documentos').select('*');
             const { data: chats } = await db.from('chat').select('*').order('created_at', { ascending: true });
@@ -339,19 +715,13 @@
                 radicado: p.radicado,
                 fechaCreacion: p.fecha_creacion,
                 drive_folder_id: p.drive_folder_id || null,
-                documentos: (docs || [])
-                    .filter(d => d.proyecto_id === p.id)
+                documentos: (docs || []).filter(d => d.proyecto_id === p.id)
                     .sort((a, b) => a.doc_catalogo_id - b.doc_catalogo_id)
                     .map(d => ({
-                        id: d.doc_catalogo_id,
-                        _dbId: d.id,
-                        nombre: d.nombre,
-                        responsable: d.responsable,
-                        estado: d.estado,
-                        comentario: d.comentario || ''
+                        id: d.doc_catalogo_id, _dbId: d.id, nombre: d.nombre,
+                        responsable: d.responsable, estado: d.estado, comentario: d.comentario || ''
                     })),
-                chat: (chats || [])
-                    .filter(c => c.proyecto_id === p.id)
+                chat: (chats || []).filter(c => c.proyecto_id === p.id)
                     .map(c => ({ sender: c.sender, text: c.text, date: c.date }))
             }));
         }
@@ -362,47 +732,47 @@
         function formatCurrency(val) {
             return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(val);
         }
-
         function getAvatar(rol, nombre) {
             if (rol === 'admin') return 'AD';
             if (nombre) return nombre.substring(0, 2).toUpperCase();
             return rol.substring(0, 2).toUpperCase();
         }
-
         function showToast(message, type = 'success') {
             const container = document.getElementById('toastContainer');
             const toast = document.createElement('div');
             const isError = type === 'error';
-            toast.className = `toast-enter flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border ${isError ? 'bg-red-50 border-red-200 text-red-800' : 'bg-slate-900 border-slate-800 text-white'} text-xs font-medium`;
-            toast.innerHTML = `<i class="ph ${isError ? 'ph-warning-circle text-red-500' : 'ph-check-circle text-emerald-400'} text-lg"></i> ${message}`;
+            toast.className = `toast-enter flex items-center gap-3 px-4 py-3 text-[12px] font-medium`;
+            toast.style.background = isError ? 'var(--pastel-rose)' : 'linear-gradient(180deg, #1F2937 0%, #111827 100%)';
+            toast.style.color = isError ? 'var(--pastel-rose-text)' : 'white';
+            toast.style.border = isError ? '1px solid rgba(159, 18, 57, 0.15)' : '1px solid rgba(0,0,0,0.4)';
+            toast.style.borderRadius = '10px';
+            toast.style.boxShadow = 'var(--shadow-lg)';
+            toast.style.padding = '10px 14px';
+            toast.style.pointerEvents = 'auto';
+            toast.innerHTML = `<i class="ph ${isError ? 'ph-warning-circle' : 'ph-check-circle'} text-[16px]"></i> ${message}`;
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
-                toast.style.transform = 'translateX(100%)';
+                toast.style.transform = 'translateX(110%)';
                 toast.style.transition = 'all 0.3s ease';
                 setTimeout(() => toast.remove(), 300);
             }, 3000);
         }
 
         // ============================================
-        // GOOGLE DRIVE
+        // GOOGLE DRIVE (idéntico al anterior)
         // ============================================
         function initGoogleDrive() {
             if (typeof google === 'undefined' || !google.accounts) return setTimeout(initGoogleDrive, 500);
-
             googleTokenClient = google.accounts.oauth2.initTokenClient({
-                client_id: GOOGLE_CLIENT_ID,
-                scope: DRIVE_SCOPES,
-                callback: () => {},
+                client_id: GOOGLE_CLIENT_ID, scope: DRIVE_SCOPES, callback: () => {},
             });
-
             gapi.load('client', async () => {
                 await gapi.client.init({});
                 await gapi.client.load('drive', 'v3');
                 gapiReady = true;
             });
         }
-
         function solicitarAccesoDrive() {
             return new Promise((resolve, reject) => {
                 if (googleAccessToken) return resolve(googleAccessToken);
@@ -415,203 +785,127 @@
                 googleTokenClient.requestAccessToken({ prompt: '' });
             });
         }
-
         async function obtenerOCrearCarpetaProyecto(pId) {
             const p = proyectos.find(proj => proj.id === pId);
             if (!p) throw new Error('Proyecto no encontrado');
-
             if (p.drive_folder_id) return p.drive_folder_id;
 
             const nombreBase = sanitizarNombreArchivo(p.nombreProyecto).substring(0, 80);
-
             const qBuscar = `name contains '${nombreBase.replace(/'/g, "\\'")}' and '${DRIVE_ROOT_FOLDER_ID}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
             const search = await gapi.client.drive.files.list({
-                q: qBuscar,
-                fields: 'files(id,name)',
-                supportsAllDrives: true,
-                includeItemsFromAllDrives: true,
-                pageSize: 100
+                q: qBuscar, fields: 'files(id,name)', supportsAllDrives: true, includeItemsFromAllDrives: true, pageSize: 100
             });
-
             const existentes = search.result.files || [];
             let siguienteNumero = 1;
             existentes.forEach(f => {
                 const match = f.name.match(/\((\d+)\)\s*$/);
-                if (match) {
-                    const n = parseInt(match[1], 10);
-                    if (n >= siguienteNumero) siguienteNumero = n + 1;
-                } else if (f.name === nombreBase) {
-                    if (siguienteNumero < 2) siguienteNumero = 2;
-                }
+                if (match) { const n = parseInt(match[1], 10); if (n >= siguienteNumero) siguienteNumero = n + 1; }
+                else if (f.name === nombreBase) { if (siguienteNumero < 2) siguienteNumero = 2; }
             });
-
             const nombreFinal = siguienteNumero === 1 ? nombreBase : `${nombreBase} (${siguienteNumero})`;
-
             const create = await gapi.client.drive.files.create({
-                resource: {
-                    name: nombreFinal,
-                    mimeType: 'application/vnd.google-apps.folder',
-                    parents: [DRIVE_ROOT_FOLDER_ID]
-                },
-                fields: 'id',
-                supportsAllDrives: true
+                resource: { name: nombreFinal, mimeType: 'application/vnd.google-apps.folder', parents: [DRIVE_ROOT_FOLDER_ID] },
+                fields: 'id', supportsAllDrives: true
             });
             const folderId = create.result.id;
-
             await db.from('proyectos').update({ drive_folder_id: folderId }).eq('id', pId);
             p.drive_folder_id = folderId;
-
-            showToast(`Carpeta creada en Drive: "${nombreFinal}"`);
+            showToast(`Carpeta creada: "${nombreFinal}"`);
             return folderId;
         }
-
         function sanitizarNombreArchivo(nombre) {
             return nombre.replace(/[\\/:*?"<>|]/g, '_').trim();
         }
-
         function construirNombreArchivo(doc) {
             return `${doc.id}_${sanitizarNombreArchivo(doc.nombre).replace(/\s+/g, '_')}`;
         }
-
         async function subirArchivoADrive(folderId, file, docBaseName) {
             const ext = file.name.split('.').pop();
             const finalName = `${docBaseName}.${ext}`;
-
-            const metadata = {
-                name: finalName,
-                parents: [folderId],
-                mimeType: file.type || 'application/octet-stream'
-            };
-
+            const metadata = { name: finalName, parents: [folderId], mimeType: file.type || 'application/octet-stream' };
             const form = new FormData();
             form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
             form.append('file', file);
-
             const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,webViewLink', {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${googleAccessToken}` },
-                body: form
+                method: 'POST', headers: { Authorization: `Bearer ${googleAccessToken}` }, body: form
             });
-
-            if (!res.ok) {
-                const err = await res.text();
-                console.error('Drive upload error:', err);
-                throw new Error('Error subiendo archivo a Drive');
-            }
+            if (!res.ok) { const err = await res.text(); console.error('Drive upload error:', err); throw new Error('Error subiendo archivo a Drive'); }
             return await res.json();
         }
-
         async function escanearCarpetaProyecto(pId) {
             try {
                 await solicitarAccesoDrive();
                 const p = proyectos.find(proj => proj.id === pId);
-                if (!p || !p.drive_folder_id) {
-                    showToast('Primero sube un archivo para crear la carpeta', 'error');
-                    return;
-                }
-
+                if (!p || !p.drive_folder_id) { showToast('Primero sube un archivo para crear la carpeta', 'error'); return; }
                 const archivos = (await gapi.client.drive.files.list({
                     q: `'${p.drive_folder_id}' in parents and trashed=false`,
-                    fields: 'files(id,name)',
-                    pageSize: 100,
-                    supportsAllDrives: true,
-                    includeItemsFromAllDrives: true
+                    fields: 'files(id,name)', pageSize: 100, supportsAllDrives: true, includeItemsFromAllDrives: true
                 })).result.files || [];
-
                 let cambios = 0;
                 for (const doc of p.documentos) {
                     if (doc.estado === 'aprobado' || doc.estado === 'subido') continue;
                     const base = construirNombreArchivo(doc).toLowerCase();
-                    const encontrado = archivos.find(a => {
-                        const name = a.name.toLowerCase();
-                        return name === base || name.startsWith(base + '.');
-                    });
+                    const encontrado = archivos.find(a => { const name = a.name.toLowerCase(); return name === base || name.startsWith(base + '.'); });
                     if (encontrado) {
-                        await db.from('documentos')
-                            .update({ estado: 'subido', comentario: `Drive: ${encontrado.name}` })
-                            .eq('proyecto_id', pId)
-                            .eq('doc_catalogo_id', doc.id);
+                        await db.from('documentos').update({ estado: 'subido', comentario: `Drive: ${encontrado.name}` })
+                            .eq('proyecto_id', pId).eq('doc_catalogo_id', doc.id);
                         cambios++;
                     }
                 }
                 if (cambios > 0) {
                     showToast(`${cambios} documento(s) detectado(s) en Drive`);
-                    await agregarMensaje(pId, `Sincronización con Drive: ${cambios} archivo(s) detectado(s) automáticamente.`, 'sistema');
-                    await cargarProyectos();
-                    renderWorkspace();
-                } else {
-                    showToast('No se encontraron archivos nuevos');
-                }
-            } catch (e) {
-                console.error(e);
-                showToast('Error al escanear Drive', 'error');
-            }
+                    await agregarMensaje(pId, `Sincronización con Drive: ${cambios} archivo(s) detectado(s).`, 'sistema');
+                    await cargarProyectos(); renderWorkspace();
+                } else { showToast('No se encontraron archivos nuevos'); }
+            } catch (e) { console.error(e); showToast('Error al escanear Drive', 'error'); }
         }
-
         async function subirDocumentoDesdeInput(pId, docId) {
             try {
                 await solicitarAccesoDrive();
                 const p = proyectos.find(proj => proj.id === pId);
                 const doc = p.documentos.find(d => d.id === docId);
                 if (!doc) return;
-
                 const input = document.createElement('input');
                 input.type = 'file';
                 input.accept = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.dwg';
                 input.onchange = async () => {
                     const file = input.files[0];
                     if (!file) return;
-
                     showToast('Subiendo a Google Drive...');
                     try {
                         const folderId = await obtenerOCrearCarpetaProyecto(pId);
                         const base = construirNombreArchivo(doc);
                         const result = await subirArchivoADrive(folderId, file, base);
-
-                        await db.from('documentos')
-                            .update({ estado: 'subido', comentario: `Drive: ${result.name}` })
-                            .eq('proyecto_id', pId)
-                            .eq('doc_catalogo_id', docId);
-
+                        await db.from('documentos').update({ estado: 'subido', comentario: `Drive: ${result.name}` })
+                            .eq('proyecto_id', pId).eq('doc_catalogo_id', docId);
                         await agregarMensaje(pId, `${currentUser === 'admin' ? 'Admin' : 'Cliente'} subió: ${result.name}`, 'sistema');
                         showToast('Archivo subido correctamente');
-
-                        await cargarProyectos();
-                        await evaluarEstadoGlobal(pId);
-                        await cargarProyectos();
-                        renderWorkspace();
-                    } catch (err) {
-                        console.error(err);
-                        showToast('Error al subir archivo', 'error');
-                    }
+                        await cargarProyectos(); await evaluarEstadoGlobal(pId); await cargarProyectos(); renderWorkspace();
+                    } catch (err) { console.error(err); showToast('Error al subir archivo', 'error'); }
                 };
                 input.click();
-            } catch (e) {
-                console.error(e);
-                showToast('Debes conectar Google Drive', 'error');
-            }
+            } catch (e) { console.error(e); showToast('Debes conectar Google Drive', 'error'); }
         }
 
         // ============================================
-        // NAVEGACIÓN
+        // NAV
         // ============================================
         function renderNav() {
             const nav = document.getElementById('mainNav');
-            const isActive = (v) => viewMode === v ? 'nav-active' : 'text-slate-400 hover:text-slate-900 hover:bg-slate-100';
-
+            const isActive = (v) => viewMode === v ? 'active' : '';
             nav.innerHTML = `
-                <button onclick="setView('inbox')" class="w-full aspect-square flex flex-col items-center justify-center gap-1 rounded-xl transition group ${isActive('inbox')}">
-                    <i class="ph ph-tray text-xl group-hover:scale-110 transition-transform"></i>
-                    <span class="text-[9px] font-medium uppercase tracking-wider">Inbox</span>
+                <button onclick="setView('inbox')" class="nav-btn ${isActive('inbox')}">
+                    <i class="ph ph-tray text-[17px]"></i>
+                    <span class="text-[8px] font-semibold uppercase tracking-[0.12em]">Inbox</span>
                 </button>
                 ${currentUser === 'admin' ? `
-                <button onclick="setView('create')" class="w-full aspect-square flex flex-col items-center justify-center gap-1 rounded-xl transition group ${isActive('create')}">
-                    <i class="ph ph-plus-circle text-xl group-hover:scale-110 transition-transform"></i>
-                    <span class="text-[9px] font-medium uppercase tracking-wider">Nuevo</span>
+                <button onclick="setView('create')" class="nav-btn ${isActive('create')}">
+                    <i class="ph ph-plus-circle text-[17px]"></i>
+                    <span class="text-[8px] font-semibold uppercase tracking-[0.12em]">Nuevo</span>
                 </button>
-                <button onclick="setView('metrics')" class="w-full aspect-square flex flex-col items-center justify-center gap-1 rounded-xl transition group ${isActive('metrics')}">
-                    <i class="ph ph-chart-pie-slice text-xl group-hover:scale-110 transition-transform"></i>
-                    <span class="text-[9px] font-medium uppercase tracking-wider">Métricas</span>
+                <button onclick="setView('metrics')" class="nav-btn ${isActive('metrics')}">
+                    <i class="ph ph-chart-pie-slice text-[17px]"></i>
+                    <span class="text-[8px] font-semibold uppercase tracking-[0.12em]">Métricas</span>
                 </button>
                 ` : ''}
             `;
@@ -622,60 +916,67 @@
             if (view === 'inbox') await cargarProyectos();
             renderNav();
             renderProjectList();
-            if (view === 'create' && currentUser === 'admin') {
-                renderCreateForm();
-            } else if (view === 'metrics' && currentUser === 'admin') {
-                renderMetrics();
-            } else {
-                renderWorkspace();
-            }
+            if (view === 'create' && currentUser === 'admin') renderCreateForm();
+            else if (view === 'metrics' && currentUser === 'admin') renderMetrics();
+            else renderWorkspace();
         }
 
         function seleccionarProyecto(id) {
             activeProjectId = id;
             viewMode = 'inbox';
-            renderNav();
-            renderProjectList();
-            renderWorkspace();
+            renderNav(); renderProjectList(); renderWorkspace();
         }
 
         // ============================================
-        // RENDER: LISTA
+        // LISTA PROYECTOS
         // ============================================
         function renderProjectList() {
             const list = document.getElementById('inboxList');
             list.innerHTML = '';
-            const proyectosVisibles = proyectos.filter(p => currentUser === 'admin' || p.cliente === currentUser);
+            const visibles = proyectos.filter(p => currentUser === 'admin' || p.cliente === currentUser);
 
-            if (proyectosVisibles.length === 0) {
+            if (visibles.length === 0) {
                 list.innerHTML = `
-                    <div class="text-center mt-10 text-slate-400 text-xs font-medium flex flex-col items-center gap-2">
+                    <div class="text-center mt-10 px-4 flex flex-col items-center gap-2" style="color: var(--text-tertiary);">
                         <i class="ph ph-folder-dashed text-3xl opacity-50"></i>
-                        No hay proyectos asignados.
+                        <p class="text-[11px] font-medium">No hay proyectos asignados.</p>
                     </div>`;
                 return;
             }
 
-            proyectosVisibles.forEach(p => {
+            const pillClass = (estado) => {
+                const map = { 'Pendiente': 'pill-pendiente', 'Completo': 'pill-completo', 'Inscrito': 'pill-inscrito', 'Conforme': 'pill-conforme' };
+                return map[estado] || 'pill-completo';
+            };
+
+            visibles.forEach(p => {
                 const isActive = p.id === activeProjectId;
-                const statusColors = {
-                    'Pendiente': 'bg-amber-100 text-amber-700 border-amber-200',
-                    'Completo': 'bg-blue-100 text-blue-700 border-blue-200',
-                    'Inscrito': 'bg-purple-100 text-purple-700 border-purple-200',
-                    'Conforme': 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                };
+                const docsAprobados = p.documentos.filter(d => d.estado === 'aprobado').length;
+                const docsTotal = p.documentos.length;
+                const pct = Math.round((docsAprobados / docsTotal) * 100);
 
                 list.innerHTML += `
-                    <button onclick="seleccionarProyecto(${p.id})" class="w-full text-left p-4 rounded-2xl transition-all border card-glow ${isActive ? 'bg-white border-slate-900 shadow-md shadow-slate-200' : 'bg-transparent border-transparent hover:bg-white/70'}">
-                        <div class="flex justify-between items-start mb-1 gap-2">
-                            <h3 class="font-semibold text-slate-900 text-sm tracking-tight truncate">${p.nombreProyecto}</h3>
-                            <span class="text-[9px] px-1.5 py-0.5 rounded-sm border uppercase tracking-wider font-medium flex-shrink-0 ${statusColors[p.estadoGeneral]}">${p.estadoGeneral}</span>
+                    <button onclick="seleccionarProyecto(${p.id})"
+                            class="w-full text-left p-3.5 rounded-xl transition-all"
+                            style="${isActive
+                                ? 'background: var(--bg-surface); border: 1px solid rgba(0,0,0,0.10); box-shadow: var(--shadow-md);'
+                                : 'background: transparent; border: 1px solid transparent;'}
+                                   cursor: pointer;"
+                            onmouseover="if(!${isActive}) this.style.background='rgba(255,255,255,0.6)'"
+                            onmouseout="if(!${isActive}) this.style.background='transparent'">
+                        <div class="flex justify-between items-start gap-2 mb-1.5">
+                            <h3 class="font-semibold text-[13px] tracking-tight truncate" style="color: var(--text-primary);">${p.nombreProyecto}</h3>
+                            <span class="pill ${pillClass(p.estadoGeneral)} flex-shrink-0">${p.estadoGeneral}</span>
                         </div>
-                        <p class="text-[10px] text-slate-400 uppercase tracking-wider font-medium capitalize">${p.cliente.replace('kr', 'KR ')}</p>
-                        <p class="text-xs text-slate-500 truncate mt-1">${p.servicios.join(', ')}</p>
-                        <div class="mt-3 flex items-center justify-between text-[10px] text-slate-400 font-medium tracking-wide">
-                            <span>${p.fechaCreacion}</span>
-                            ${currentUser === 'admin' ? `<span class="text-slate-900 font-semibold">$${(p.tarifaTotal / 1000).toFixed(0)}k</span>` : ''}
+                        <p class="text-[9px] font-semibold uppercase tracking-[0.1em] mb-2" style="color: var(--text-tertiary);">${p.cliente.replace('kr', 'KR ')}</p>
+                        <div class="dotted-progress mb-2">
+                            ${Array.from({length: 10}).map((_, i) =>
+                                `<span class="${i < Math.round(pct/10) ? 'filled' : ''}"></span>`
+                            ).join('')}
+                        </div>
+                        <div class="flex items-center justify-between text-[10px]" style="color: var(--text-tertiary);">
+                            <span class="tabular">${docsAprobados}/${docsTotal} docs</span>
+                            ${currentUser === 'admin' ? `<span class="tabular font-semibold" style="color: var(--text-primary);">$${(p.tarifaTotal / 1000).toFixed(0)}k</span>` : ''}
                         </div>
                     </button>
                 `;
@@ -683,16 +984,16 @@
         }
 
         // ============================================
-        // RENDER: WORKSPACE
+        // WORKSPACE
         // ============================================
         function renderWorkspace() {
             const workspace = document.getElementById('workspace');
 
             if (!activeProjectId) {
                 workspace.innerHTML = `
-                    <div class="h-full flex flex-col items-center justify-center text-slate-300">
-                        <img src="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png" alt="Novolt" class="w-20 h-20 object-contain opacity-20 mb-4">
-                        <p class="text-sm font-medium">Selecciona un proyecto para comenzar</p>
+                    <div class="h-full flex flex-col items-center justify-center" style="color: var(--text-tertiary);">
+                        <img src="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png" alt="Novolt" class="w-16 h-16 object-contain opacity-15 mb-4">
+                        <p class="text-[12px] font-medium">Selecciona un proyecto para comenzar</p>
                     </div>`;
                 return;
             }
@@ -702,88 +1003,116 @@
 
             const isAdmin = currentUser === 'admin';
             const docsPendientes = p.documentos.filter(d => d.estado !== 'aprobado').length;
-
+            const docsAprobados = p.documentos.length - docsPendientes;
+            const pct = Math.round((docsAprobados / p.documentos.length) * 100);
             const accesoBloqueadoCliente = !isAdmin && !p.pagos.inicial;
 
             const chatHtml = (p.chat || []).map(msg => {
                 const isMe = msg.sender === currentUser;
                 const isSystem = msg.sender === 'sistema';
                 if (isSystem) {
-                    return `<div class="text-center my-3"><span class="text-[9px] font-medium bg-slate-100 border border-slate-200 text-slate-600 px-3 py-1.5 rounded-full uppercase tracking-wider shadow-sm">${msg.text}</span></div>`;
+                    return `<div class="flex justify-center my-2">
+                        <span class="chat-bubble-system">${msg.text}</span>
+                    </div>`;
                 }
                 return `
-                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-4 fade-in w-full">
-                    <span class="text-[9px] text-slate-400 mb-1 px-1 font-medium tracking-wide">${msg.sender === 'admin' ? 'Admin' : 'Cliente'} • ${msg.date}</span>
-                    <div class="px-4 py-2.5 rounded-2xl text-xs max-w-[85%] font-normal shadow-sm leading-relaxed ${isMe ? 'bg-slate-900 text-white rounded-br-sm' : 'bg-white border border-slate-200 text-slate-700 rounded-bl-sm'}">
+                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-3 w-full">
+                    <span class="text-[9px] mb-1 px-1 font-medium" style="color: var(--text-tertiary);">${msg.sender === 'admin' ? 'Admin' : 'Cliente'} · ${msg.date}</span>
+                    <div class="${isMe ? 'chat-bubble-me' : 'chat-bubble-other'} px-3 py-2 text-[12px] max-w-[85%] leading-relaxed">
                         ${msg.text}
                     </div>
                 </div>`;
             }).join('');
 
             let html = `
-            <div class="max-w-7xl mx-auto p-8 fade-in pb-24 flex gap-6 items-start">
-                <div class="flex-1 space-y-8 min-w-0">
-                    <div class="flex justify-between items-start pb-6 border-b border-slate-100 gap-4">
+            <div class="max-w-[1400px] mx-auto p-7 fade-in pb-20 flex gap-5 items-start">
+                <div class="flex-1 space-y-6 min-w-0">
+
+                    <!-- ====== HEADER ====== -->
+                    <div class="flex justify-between items-start pb-5 gap-4" style="border-bottom: 1px solid var(--border-hairline);">
                         <div class="min-w-0">
-                            <h1 class="text-2xl font-semibold tracking-tight text-slate-900 mb-1 truncate">${p.nombreProyecto}</h1>
-                            <div class="flex flex-wrap gap-3 text-sm text-slate-500 font-normal">
-                                <span class="capitalize">${p.cliente.replace('kr', 'KR ')}</span>
-                                <span>|</span>
-                                <span>${p.servicios.join(' • ')}</span>
-                                <span>|</span>
-                                <span>Creado: ${p.fechaCreacion}</span>
+                            <div class="flex items-center gap-2 mb-1.5">
+                                <span class="pill pill-${p.estadoGeneral.toLowerCase()}">${p.estadoGeneral}</span>
+                                <span class="text-[10px] font-semibold uppercase tracking-[0.1em]" style="color: var(--text-tertiary);">${p.cliente.replace('kr', 'KR ')}</span>
+                            </div>
+                            <h1 class="text-[24px] font-semibold tracking-tight truncate mb-1.5" style="color: var(--text-primary);">${p.nombreProyecto}</h1>
+                            <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px]" style="color: var(--text-secondary);">
+                                <span>${p.servicios.join(' · ')}</span>
+                                <span>·</span>
+                                <span class="tabular">${p.fechaCreacion}</span>
                             </div>
                         </div>
-                        <div class="flex items-center gap-2 flex-shrink-0">
+                        <div class="flex items-center gap-1.5 flex-shrink-0">
                             ${(isAdmin || p.pagos.inicial) && p.documentos.some(d => d.estado === 'aprobado') ? `
-                                <button onclick="descargarDossier(${p.id})" class="text-xs bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 px-3 py-2 rounded-xl font-medium transition flex items-center gap-1.5 shadow-sm">
-                                    <i class="ph ph-file-zip text-lg"></i> Exportar Dossier
+                                <button onclick="descargarDossier(${p.id})" class="btn">
+                                    <i class="ph ph-file-zip text-[15px]"></i> Dossier
                                 </button>
                             ` : ''}
                             ${isAdmin ? `
-                            <button onclick="escanearCarpetaProyecto(${p.id})" class="text-xs bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 px-3 py-2 rounded-xl font-medium transition flex items-center gap-1.5 shadow-sm">
-                                <i class="ph ph-arrows-clockwise text-lg"></i> Sincronizar Drive
+                            <button onclick="escanearCarpetaProyecto(${p.id})" class="btn">
+                                <i class="ph ph-arrows-clockwise text-[15px]"></i> Sincronizar Drive
                             </button>
                             <div class="relative group">
-                                <button class="w-9 h-9 rounded-xl border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-500 transition shadow-sm"><i class="ph ph-dots-three text-xl"></i></button>
-                                <div class="absolute right-0 mt-1 w-48 bg-white border border-slate-200 rounded-xl shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 p-1.5">
-                                    <button onclick="archivarProyecto(${p.id})" class="w-full text-left px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition flex items-center gap-2"><i class="ph ph-trash"></i> Archivar / Borrar</button>
-                                    <button onclick="duplicarProyecto(${p.id})" class="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-lg transition flex items-center gap-2"><i class="ph ph-copy"></i> Duplicar Plantilla</button>
-                                    ${p.pagos.inicial ? `<div class="h-px bg-slate-100 my-1"></div><button onclick="revertirPago(${p.id})" class="w-full text-left px-3 py-2 text-xs font-medium text-orange-600 hover:bg-orange-50 rounded-lg transition flex items-center gap-2"><i class="ph ph-arrow-u-up-left"></i> Revertir Pago Inicial</button>` : ''}
+                                <button class="btn" style="width: 34px; padding: 0; height: 34px;">
+                                    <i class="ph ph-dots-three text-[16px]"></i>
+                                </button>
+                                <div class="absolute right-0 mt-1.5 w-48 card-elevated opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 p-1.5" style="border-radius: 10px;">
+                                    <button onclick="archivarProyecto(${p.id})" class="w-full text-left px-3 py-2 text-[11px] font-medium rounded-md transition flex items-center gap-2" style="color: #B91C1C;" onmouseover="this.style.background='var(--pastel-rose)'" onmouseout="this.style.background='transparent'">
+                                        <i class="ph ph-trash text-[13px]"></i> Archivar / Borrar
+                                    </button>
+                                    <button onclick="duplicarProyecto(${p.id})" class="w-full text-left px-3 py-2 text-[11px] font-medium rounded-md transition flex items-center gap-2" style="color: var(--text-primary);" onmouseover="this.style.background='var(--bg-base)'" onmouseout="this.style.background='transparent'">
+                                        <i class="ph ph-copy text-[13px]"></i> Duplicar Plantilla
+                                    </button>
+                                    ${p.pagos.inicial ? `
+                                    <button onclick="revertirPago(${p.id})" class="w-full text-left px-3 py-2 text-[11px] font-medium rounded-md transition flex items-center gap-2" style="color: #C2410C;" onmouseover="this.style.background='var(--pastel-peach)'" onmouseout="this.style.background='transparent'">
+                                        <i class="ph ph-arrow-u-up-left text-[13px]"></i> Revertir Pago
+                                    </button>` : ''}
                                 </div>
                             </div>
                             ` : ''}
                         </div>
                     </div>
 
+                    <!-- ====== PROGRESO GENERAL ====== -->
+                    <div class="card-inner p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-semibold" style="color: var(--text-secondary);">Progreso documental</span>
+                            <span class="text-[11px] font-semibold tabular" style="color: var(--text-primary);">${docsAprobados} / ${p.documentos.length}</span>
+                        </div>
+                        <div class="h-1.5 rounded-full overflow-hidden" style="background: var(--bg-subtle);">
+                            <div class="h-full rounded-full transition-all" style="width: ${pct}%; background: linear-gradient(90deg, #111827 0%, #374151 100%);"></div>
+                        </div>
+                    </div>
+
                     ${isAdmin ? `
+                    <!-- ====== FLUJO FINANCIERO (admin) ====== -->
                     <section>
-                        <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-widest mb-4 flex items-center gap-2">
-                            <i class="ph ph-wallet text-slate-500 text-base"></i> Flujo Financiero
+                        <h3 class="text-[11px] font-semibold uppercase tracking-[0.12em] mb-3 flex items-center gap-2" style="color: var(--text-secondary);">
+                            <i class="ph ph-wallet text-[14px]"></i> Flujo Financiero
                         </h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="p-5 rounded-2xl border ${p.pagos.inicial ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-white'} shadow-sm flex items-center justify-between transition-all card-glow">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="card-inner p-4 flex items-center justify-between">
                                 <div>
-                                    <p class="text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-1">Pago Inicial (50%)</p>
-                                    <p class="text-lg font-semibold text-slate-900 tracking-tight">${formatCurrency(p.tarifaTotal / 2)}</p>
+                                    <p class="text-[10px] font-semibold uppercase tracking-[0.1em] mb-1" style="color: var(--text-tertiary);">Pago Inicial · 50%</p>
+                                    <p class="text-[17px] font-semibold tabular tracking-tight" style="color: var(--text-primary);">${formatCurrency(p.tarifaTotal / 2)}</p>
                                 </div>
                                 <div>
                                     ${p.pagos.inicial
-                                        ? `<span class="bg-emerald-100 text-emerald-700 text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5"><i class="ph ph-check-circle text-base"></i> Pagado</span>`
-                                        : `<button onclick="accionPago(${p.id}, 'inicial')" class="bg-white border border-slate-200 shadow-sm text-slate-700 text-xs px-3 py-2 rounded-xl hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900 transition font-medium">Validar Pago</button>`}
+                                        ? `<span class="pill pill-conforme"><i class="ph ph-check-circle text-[11px]"></i> Pagado</span>`
+                                        : `<button onclick="accionPago(${p.id}, 'inicial')" class="btn">Validar</button>`}
                                 </div>
                             </div>
-                            <div class="p-5 rounded-2xl border ${p.pagos.final ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-white opacity-80'} shadow-sm flex items-center justify-between transition-all card-glow">
+                            <div class="card-inner p-4 flex items-center justify-between" style="${!p.pagos.final && p.estadoGeneral !== 'Completo' ? 'opacity: 0.55;' : ''}">
                                 <div>
-                                    <p class="text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-1">Pago Final (50%)</p>
-                                    <p class="text-lg font-semibold text-slate-900 tracking-tight">${formatCurrency(p.tarifaTotal / 2)}</p>
+                                    <p class="text-[10px] font-semibold uppercase tracking-[0.1em] mb-1" style="color: var(--text-tertiary);">Pago Final · 50%</p>
+                                    <p class="text-[17px] font-semibold tabular tracking-tight" style="color: var(--text-primary);">${formatCurrency(p.tarifaTotal / 2)}</p>
                                 </div>
                                 <div>
                                     ${p.pagos.final
-                                        ? `<span class="bg-emerald-100 text-emerald-700 text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5"><i class="ph ph-check-circle text-base"></i> Pagado</span>`
+                                        ? `<span class="pill pill-conforme"><i class="ph ph-check-circle text-[11px]"></i> Pagado</span>`
                                         : (p.estadoGeneral === 'Completo'
-                                            ? `<button onclick="accionPago(${p.id}, 'final')" class="bg-white border border-slate-200 shadow-sm text-slate-700 text-xs px-3 py-2 rounded-xl hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900 transition font-medium">Validar Pago</button>`
-                                            : `<span class="bg-slate-50 text-slate-400 text-xs px-3 py-1.5 rounded-lg font-medium border border-slate-200">Bloqueado</span>`)}
+                                            ? `<button onclick="accionPago(${p.id}, 'final')" class="btn">Validar</button>`
+                                            : `<span class="pill" style="background: var(--bg-subtle); color: var(--text-tertiary); border-color: var(--border-hairline);">Bloqueado</span>`)}
                                 </div>
                             </div>
                         </div>
@@ -791,62 +1120,74 @@
                     ` : ''}
 
                     ${accesoBloqueadoCliente ? `
-                    <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-8 flex flex-col items-center justify-center text-center text-amber-700 shadow-sm mt-8">
-                        <i class="ph ph-hourglass-medium text-4xl mb-3 opacity-50"></i>
-                        <p class="text-sm font-medium">Área en preparación</p>
-                        <p class="text-xs mt-1.5 opacity-80 max-w-sm font-medium">Tu proyecto está siendo habilitado por el equipo de Novolt. Vuelve pronto.</p>
+                    <div class="card-inner p-8 flex flex-col items-center justify-center text-center" style="background: linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 100%); border-color: rgba(146, 64, 14, 0.12);">
+                        <i class="ph ph-hourglass-medium text-3xl mb-2.5" style="color: #B45309;"></i>
+                        <p class="text-[13px] font-semibold mb-1" style="color: #92400E;">Área en preparación</p>
+                        <p class="text-[11px] max-w-xs" style="color: #B45309;">Tu proyecto está siendo habilitado por el equipo de Novolt.</p>
                     </div>
                     ` : `
-                    <section class="mt-8">
-                        <div class="flex justify-between items-end mb-4 border-b border-slate-100 pb-2">
-                            <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-widest flex items-center gap-2">
-                                <i class="ph ph-folder text-slate-500 text-base"></i> Documentación Técnica
+                    <!-- ====== DOCUMENTACIÓN ====== -->
+                    <section>
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-[11px] font-semibold uppercase tracking-[0.12em] flex items-center gap-2" style="color: var(--text-secondary);">
+                                <i class="ph ph-folder text-[14px]"></i> Documentación Técnica
                             </h3>
-                            <span class="text-[10px] text-slate-500 font-medium uppercase tracking-wider">${p.documentos.length - docsPendientes} / ${p.documentos.length} Aprobados</span>
+                            <span class="text-[10px] font-semibold uppercase tracking-[0.1em] tabular" style="color: var(--text-tertiary);">${docsAprobados} / ${p.documentos.length} Aprobados</span>
                         </div>
 
                         ${!googleAccessToken ? `
-                        <div class="mb-5 bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center justify-between gap-3">
-                            <div class="flex items-start gap-2 text-blue-800">
-                                <i class="ph ph-google-drive-logo text-xl mt-0.5"></i>
+                        <div class="card-inner p-3.5 mb-4 flex items-center justify-between gap-3" style="background: var(--pastel-blue); border-color: rgba(30, 64, 175, 0.12);">
+                            <div class="flex items-start gap-2.5">
+                                <i class="ph ph-google-drive-logo text-[18px] mt-0.5" style="color: var(--pastel-blue-text);"></i>
                                 <div>
-                                    <p class="text-xs font-semibold">Conecta Google Drive para subir archivos automáticamente</p>
-                                    <p class="text-[10px] opacity-80 mt-0.5">Los archivos se guardarán en la carpeta "${p.nombreProyecto}".</p>
+                                    <p class="text-[12px] font-semibold" style="color: var(--pastel-blue-text);">Conecta Google Drive</p>
+                                    <p class="text-[10px] mt-0.5" style="color: var(--pastel-blue-text); opacity: 0.85;">Los archivos se guardarán en la carpeta "${p.nombreProyecto}"</p>
                                 </div>
                             </div>
-                            <button onclick="solicitarAccesoDrive().then(()=>renderWorkspace()).catch(()=>showToast('No se pudo conectar con Drive','error'))" class="text-xs bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition whitespace-nowrap">Conectar</button>
+                            <button onclick="solicitarAccesoDrive().then(()=>renderWorkspace()).catch(()=>showToast('No se pudo conectar con Drive','error'))" class="btn" style="background: var(--pastel-blue-text); color: white; border-color: transparent;">
+                                Conectar
+                            </button>
                         </div>
                         ` : ''}
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
                             ${p.documentos.map(doc => {
                                 const esMiResp = (isAdmin && doc.responsable === 'admin') || (!isAdmin && doc.responsable === 'cliente');
+                                const iconColor = doc.estado === 'aprobado' ? '#10B981' : (doc.estado === 'subido' ? '#F59E0B' : (doc.estado === 'rechazado' ? '#EF4444' : '#D1D5DB'));
+                                const iconName = doc.estado === 'aprobado' ? 'ph-check-circle' : (doc.estado === 'subido' ? 'ph-clock' : (doc.estado === 'rechazado' ? 'ph-x-circle' : 'ph-circle'));
+                                const rowClass = doc.estado === 'rechazado' ? 'row-striped' : '';
+                                const textClass = doc.estado === 'aprobado' ? 'line-through' : '';
+
                                 return `
-                                <div class="flex flex-col py-2.5 border-b border-slate-50 last:border-0 group">
-                                    <div class="flex justify-between items-center">
-                                        <div class="flex items-center gap-3">
-                                            <i class="ph ${doc.estado === 'aprobado' ? 'ph-check-circle text-emerald-500' : (doc.estado === 'subido' ? 'ph-clock text-amber-500' : (doc.estado === 'rechazado' ? 'ph-x-circle text-red-500' : 'ph-circle text-slate-300'))} text-xl"></i>
-                                            <div>
-                                                <p class="text-xs font-medium ${doc.estado === 'aprobado' ? 'text-slate-400 line-through' : 'text-slate-700'}">${doc.nombre}</p>
-                                                <p class="text-[9px] font-medium uppercase tracking-widest text-slate-400 mt-0.5">${doc.responsable}</p>
+                                <div class="flex flex-col py-2.5 px-2 -mx-2 rounded-lg ${rowClass} transition" style="border-bottom: 1px solid var(--border-hairline);" onmouseover="this.style.background='rgba(0,0,0,0.015)'" onmouseout="this.style.background='${doc.estado === 'rechazado' ? '' : 'transparent'}'">
+                                    <div class="flex justify-between items-center gap-2">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <i class="ph ${iconName} text-[17px] flex-shrink-0" style="color: ${iconColor};"></i>
+                                            <div class="min-w-0">
+                                                <p class="text-[12px] font-medium truncate ${textClass}" style="color: ${doc.estado === 'aprobado' ? 'var(--text-tertiary)' : 'var(--text-primary)'};">${doc.nombre}</p>
+                                                <p class="text-[9px] font-semibold uppercase tracking-[0.1em] mt-0.5" style="color: var(--text-tertiary);">${doc.responsable}</p>
                                             </div>
                                         </div>
-                                        <div class="flex gap-1.5">
+                                        <div class="flex gap-1 flex-shrink-0">
                                             ${(doc.estado === 'pendiente' || doc.estado === 'rechazado') && esMiResp ? `
-                                                <button onclick="subirDocumentoDesdeInput(${p.id}, ${doc.id})" class="text-[10px] uppercase font-medium bg-white border border-slate-200 text-slate-600 px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900 transition flex items-center gap-1">
-                                                    <i class="ph ph-upload-simple"></i> Adjuntar
+                                                <button onclick="subirDocumentoDesdeInput(${p.id}, ${doc.id})" class="btn" style="padding: 4px 8px; font-size: 10px;">
+                                                    <i class="ph ph-upload-simple text-[12px]"></i> Adjuntar
                                                 </button>
                                             ` : ''}
                                             ${isAdmin && doc.estado === 'subido' ? `
-                                                <button onclick="accionDocumento(${p.id}, ${doc.id}, 'aprobar')" class="text-[10px] uppercase font-medium bg-emerald-50 border border-emerald-200 text-emerald-700 px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-emerald-100 transition"><i class="ph ph-check"></i></button>
-                                                <button onclick="accionDocumento(${p.id}, ${doc.id}, 'rechazar')" class="text-[10px] uppercase font-medium bg-red-50 border border-red-200 text-red-700 px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-red-100 transition"><i class="ph ph-x"></i></button>
+                                                <button onclick="accionDocumento(${p.id}, ${doc.id}, 'aprobar')" class="btn" style="padding: 4px 8px; background: var(--pastel-emerald); color: var(--pastel-emerald-text); border-color: rgba(6,95,70,0.15);">
+                                                    <i class="ph ph-check text-[12px]"></i>
+                                                </button>
+                                                <button onclick="accionDocumento(${p.id}, ${doc.id}, 'rechazar')" class="btn" style="padding: 4px 8px; background: var(--pastel-rose); color: var(--pastel-rose-text); border-color: rgba(159,18,57,0.15);">
+                                                    <i class="ph ph-x text-[12px]"></i>
+                                                </button>
                                             ` : ''}
-                                            ${!isAdmin && doc.estado === 'subido' ? `<span class="text-[9px] text-amber-600 font-medium px-2 py-1 bg-amber-50 rounded-md border border-amber-100 uppercase tracking-wider">Revisión</span>` : ''}
+                                            ${!isAdmin && doc.estado === 'subido' ? `<span class="pill pill-pendiente">En revisión</span>` : ''}
                                         </div>
                                     </div>
                                     ${doc.comentario && doc.estado === 'rechazado' ? `
-                                        <div class="mt-2 ml-8 text-[11px] text-red-600 bg-red-50/50 p-2.5 rounded-lg border border-red-100/50 flex items-start gap-1.5 font-medium">
-                                            <i class="ph ph-info mt-0.5 text-red-500"></i> <span>${doc.comentario}</span>
+                                        <div class="mt-2 ml-7 p-2.5 rounded-lg text-[10px] flex items-start gap-1.5" style="background: var(--pastel-rose); color: var(--pastel-rose-text); border: 1px solid rgba(159,18,57,0.12);">
+                                            <i class="ph ph-info mt-0.5 text-[11px]"></i> <span>${doc.comentario}</span>
                                         </div>
                                     ` : ''}
                                 </div>
@@ -856,28 +1197,30 @@
                     </section>
 
                     ${(p.estadoGeneral === 'Completo' || p.estadoGeneral === 'Inscrito' || p.estadoGeneral === 'Conforme') ? `
-                    <section class="mt-10 pt-6 border-t border-slate-100">
-                         <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-widest mb-4 flex items-center gap-2">
-                            <i class="ph ph-buildings text-slate-500 text-base"></i> Operador de Red
+                    <section class="pt-5" style="border-top: 1px solid var(--border-hairline);">
+                        <h3 class="text-[11px] font-semibold uppercase tracking-[0.12em] mb-3 flex items-center gap-2" style="color: var(--text-secondary);">
+                            <i class="ph ph-buildings text-[14px]"></i> Operador de Red
                         </h3>
                         ${isAdmin && p.estadoGeneral === 'Completo' ? `
-                            <div class="flex gap-2 items-center">
-                                <input type="text" id="radicadoInput" placeholder="N° Radicado Oficial..." class="flex-1 bg-white border border-slate-200 px-4 py-2.5 rounded-xl text-sm focus:ring-2 focus:ring-slate-200 focus:border-slate-900 outline-none transition-all">
-                                <button onclick="asignarRadicado(${p.id})" class="brand-solid text-white text-xs px-5 py-2.5 rounded-xl font-medium transition shadow-md whitespace-nowrap">Asignar Radicado</button>
+                            <div class="flex gap-2">
+                                <input type="text" id="radicadoInput" placeholder="N° Radicado Oficial..." class="input" style="flex: 1;">
+                                <button onclick="asignarRadicado(${p.id})" class="btn btn-primary" style="padding: 8px 16px;">
+                                    Asignar Radicado
+                                </button>
                             </div>
                         ` : ''}
                         ${p.radicado ? `
-                            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex items-center justify-between mb-3 shadow-sm">
+                            <div class="card-inner p-4 flex items-center justify-between mt-3">
                                 <div>
-                                    <p class="text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-1">Radicado de Inscripción</p>
-                                    <p class="text-sm font-semibold text-slate-900 font-mono tracking-tight">${p.radicado}</p>
+                                    <p class="text-[10px] font-semibold uppercase tracking-[0.1em] mb-1" style="color: var(--text-tertiary);">Radicado de Inscripción</p>
+                                    <p class="text-[14px] font-semibold tabular tracking-tight" style="color: var(--text-primary); font-family: 'SF Mono', Menlo, monospace;">${p.radicado}</p>
                                 </div>
-                                ${p.estadoGeneral === 'Conforme' ? `<span class="bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs px-3 py-1.5 rounded-xl font-medium flex items-center gap-1.5 shadow-sm"><i class="ph ph-check-circle text-lg"></i> Conforme</span>` : ''}
+                                ${p.estadoGeneral === 'Conforme' ? `<span class="pill pill-conforme"><i class="ph ph-check-circle text-[11px]"></i> Conforme</span>` : ''}
                             </div>
                         ` : ''}
                         ${isAdmin && p.estadoGeneral === 'Inscrito' && p.pagos.final ? `
-                            <button onclick="marcarConforme(${p.id})" class="w-full bg-white border border-slate-300 hover:border-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 text-slate-700 px-4 py-3 rounded-xl text-xs font-medium transition-all shadow-sm flex items-center justify-center gap-2 mt-4">
-                                <i class="ph ph-seal-check text-lg"></i> Cerrar Trámite (Marcar Conforme)
+                            <button onclick="marcarConforme(${p.id})" class="btn w-full mt-3" style="padding: 12px; border-color: rgba(6,95,70,0.2); color: var(--pastel-emerald-text);">
+                                <i class="ph ph-seal-check text-[15px]"></i> Cerrar Trámite (Marcar Conforme)
                             </button>
                         ` : ''}
                     </section>
@@ -885,24 +1228,24 @@
                     `}
                 </div>
 
+                <!-- ====== CHAT STICKY ====== -->
                 ${!accesoBloqueadoCliente ? `
-                <div class="w-80 flex-shrink-0 sticky top-8">
-                    <div class="border border-slate-200 bg-white shadow-lg shadow-slate-200/60 rounded-3xl flex flex-col chat-panel overflow-hidden">
-                        <div class="brand-solid px-5 py-4 flex items-center justify-between z-10">
-                            <h3 class="text-[11px] font-semibold text-white uppercase tracking-widest flex items-center gap-2">
-                                <i class="ph ph-chat-circle-dots text-base"></i>
-                                Bitácora & Chat
+                <div class="w-[320px] flex-shrink-0 sticky top-7">
+                    <div class="card-elevated flex flex-col overflow-hidden" style="height: calc(100vh - 3.5rem);">
+                        <div class="px-4 py-3 flex items-center justify-between flex-shrink-0" style="background: linear-gradient(180deg, #1F2937 0%, #111827 100%);">
+                            <h3 class="text-[10px] font-semibold uppercase tracking-[0.14em] text-white flex items-center gap-2">
+                                <i class="ph ph-chat-circle-dots text-[14px]"></i> Bitácora
                             </h3>
-                            <span class="text-[9px] text-slate-300 font-medium">${(p.chat || []).filter(c => c.sender !== 'sistema').length} mensajes</span>
+                            <span class="text-[9px] font-medium" style="color: rgba(255,255,255,0.5);">${(p.chat || []).filter(c => c.sender !== 'sistema').length} msgs</span>
                         </div>
-                        <div class="flex-1 overflow-y-auto p-5 flex flex-col justify-start bg-slate-50/40" id="projectChatBox">
+                        <div class="flex-1 overflow-y-auto p-4" style="background: var(--bg-base);">
                             ${chatHtml}
                         </div>
-                        <div class="p-3 bg-white border-t border-slate-200">
-                            <div class="flex items-center gap-2 bg-slate-50 rounded-xl p-1.5 border border-slate-200 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-200 transition-all">
-                                <input type="text" id="chatInput-${p.id}" placeholder="Escribe un mensaje..." class="flex-1 bg-transparent border-none px-3 py-1.5 text-xs focus:ring-0 outline-none text-slate-700" onkeypress="if(event.key === 'Enter') enviarMensajeChat(${p.id})">
-                                <button onclick="enviarMensajeChat(${p.id})" class="w-8 h-8 brand-solid text-white rounded-lg flex items-center justify-center transition shadow-sm flex-shrink-0">
-                                    <i class="ph ph-paper-plane-right"></i>
+                        <div class="p-3 flex-shrink-0" style="background: var(--bg-surface); border-top: 1px solid var(--border-hairline);">
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="chatInput-${p.id}" placeholder="Escribe un mensaje..." class="input" style="font-size: 12px; padding: 8px 10px;" onkeypress="if(event.key === 'Enter') enviarMensajeChat(${p.id})">
+                                <button onclick="enviarMensajeChat(${p.id})" class="btn btn-primary" style="padding: 8px 10px; flex-shrink: 0;">
+                                    <i class="ph ph-paper-plane-right text-[13px]"></i>
                                 </button>
                             </div>
                         </div>
@@ -923,7 +1266,6 @@
         function renderMetrics() {
             const workspace = document.getElementById('workspace');
             let ingresos = 0, porCobrar = 0, completados = 0;
-
             proyectos.forEach(p => {
                 const cuota = p.tarifaTotal / 2;
                 if (p.pagos.inicial) ingresos += cuota; else porCobrar += cuota;
@@ -932,81 +1274,92 @@
             });
 
             workspace.innerHTML = `
-            <div class="max-w-4xl mx-auto p-10 fade-in pb-24">
-                <h2 class="text-2xl font-semibold tracking-tight text-slate-900 mb-8 flex items-center gap-3">
-                    <i class="ph ph-chart-pie-slice text-slate-700"></i>
-                    Dashboard Financiero
-                </h2>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center transition card-glow">
-                        <p class="text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5"><i class="ph ph-wallet text-base"></i> Ingresos Recaudados</p>
-                        <h3 class="text-3xl font-semibold text-slate-900 tracking-tight">${formatCurrency(ingresos)}</h3>
+            <div class="max-w-5xl mx-auto p-8 fade-in pb-20">
+                <div class="mb-7">
+                    <h2 class="text-[22px] font-semibold tracking-tight flex items-center gap-2.5" style="color: var(--text-primary);">
+                        <i class="ph ph-chart-pie-slice text-[20px]" style="color: var(--text-secondary);"></i>
+                        Dashboard
+                    </h2>
+                    <p class="text-[11px] mt-1" style="color: var(--text-tertiary);">Vista general de métricas financieras y desempeño</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                    <div class="card-elevated p-5">
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.12em] mb-2 flex items-center gap-1.5" style="color: var(--text-tertiary);">
+                            <i class="ph ph-wallet text-[13px]"></i> Ingresos
+                        </p>
+                        <h3 class="text-[28px] font-semibold tabular tracking-tight" style="color: var(--text-primary);">${formatCurrency(ingresos)}</h3>
                     </div>
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center transition card-glow">
-                        <p class="text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5"><i class="ph ph-clock-countdown text-base"></i> En Tránsito (Por Cobrar)</p>
-                        <h3 class="text-3xl font-semibold text-slate-900 tracking-tight">${formatCurrency(porCobrar)}</h3>
+                    <div class="card-elevated p-5">
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.12em] mb-2 flex items-center gap-1.5" style="color: var(--text-tertiary);">
+                            <i class="ph ph-clock-countdown text-[13px]"></i> Por Cobrar
+                        </p>
+                        <h3 class="text-[28px] font-semibold tabular tracking-tight" style="color: var(--text-primary);">${formatCurrency(porCobrar)}</h3>
                     </div>
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center transition card-glow">
-                        <p class="text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5"><i class="ph ph-check-circle text-base"></i> Tasa de Éxito</p>
-                        <h3 class="text-3xl font-semibold text-slate-900 tracking-tight">${completados} <span class="text-xl text-slate-400 font-normal">/ ${proyectos.length}</span></h3>
+                    <div class="card-elevated p-5">
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.12em] mb-2 flex items-center gap-1.5" style="color: var(--text-tertiary);">
+                            <i class="ph ph-check-circle text-[13px]"></i> Completados
+                        </p>
+                        <h3 class="text-[28px] font-semibold tabular tracking-tight" style="color: var(--text-primary);">${completados} <span class="text-[18px] font-normal" style="color: var(--text-tertiary);">/ ${proyectos.length}</span></h3>
                     </div>
                 </div>
-                <div class="bg-slate-50 rounded-3xl border border-slate-200 p-10 flex flex-col items-center justify-center text-slate-400 min-h-[300px]">
-                    <i class="ph ph-chart-line-up text-5xl mb-4 text-slate-300"></i>
-                    <p class="text-xs font-medium uppercase tracking-widest">Gráficas analíticas (Próximamente)</p>
+                <div class="card-elevated p-10 flex flex-col items-center justify-center min-h-[300px]" style="background: var(--bg-subtle); border-style: dashed;">
+                    <i class="ph ph-chart-line-up text-4xl mb-3" style="color: var(--text-tertiary);"></i>
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.12em]" style="color: var(--text-tertiary);">Gráficas · Próximamente</p>
                 </div>
             </div>
             `;
         }
 
         // ============================================
-        // FORM CREAR
+        // CREAR
         // ============================================
         function renderCreateForm() {
             const workspace = document.getElementById('workspace');
             workspace.innerHTML = `
-            <div class="max-w-2xl mx-auto p-10 fade-in pb-24">
-                <h2 class="text-2xl font-semibold tracking-tight text-slate-900 mb-2 flex items-center gap-3">
-                    <i class="ph ph-plus-circle text-slate-700"></i>
-                    Nuevo Proyecto
-                </h2>
-                <p class="text-xs text-slate-500 font-medium mb-8">Configura los parámetros, cliente y tarifas para iniciar el workflow.</p>
-                <div class="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm space-y-6">
+            <div class="max-w-2xl mx-auto p-8 fade-in pb-20">
+                <div class="mb-6">
+                    <h2 class="text-[22px] font-semibold tracking-tight flex items-center gap-2.5" style="color: var(--text-primary);">
+                        <i class="ph ph-plus-circle text-[20px]" style="color: var(--text-secondary);"></i>
+                        Nuevo Proyecto
+                    </h2>
+                    <p class="text-[11px] mt-1" style="color: var(--text-tertiary);">Configura los parámetros, cliente y tarifas para iniciar el workflow.</p>
+                </div>
+                <div class="card-elevated p-7 space-y-5">
                     <div>
-                        <label class="block text-[10px] font-medium text-slate-500 mb-1.5 uppercase tracking-widest">Nombre del Proyecto</label>
-                        <input type="text" id="newNombreProyecto" placeholder="Ej. Planta Solar Norte, Cubierta Bodega 3..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-slate-900 focus:ring-2 focus:ring-slate-200 outline-none transition-all">
-                        <p class="text-[10px] text-slate-400 mt-1.5">Este nombre se usará para la carpeta de Drive y se mostrará en la bandeja.</p>
+                        <label class="block text-[10px] font-semibold uppercase tracking-[0.1em] mb-1.5" style="color: var(--text-secondary);">Nombre del Proyecto</label>
+                        <input type="text" id="newNombreProyecto" placeholder="Ej. Planta Solar Norte" class="input">
+                        <p class="text-[10px] mt-1.5" style="color: var(--text-tertiary);">Se usará para la carpeta de Drive</p>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-medium text-slate-500 mb-1.5 uppercase tracking-widest">Cliente</label>
-                        <select id="newClient" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-slate-900 focus:ring-2 focus:ring-slate-200 outline-none transition-all">
+                        <label class="block text-[10px] font-semibold uppercase tracking-[0.1em] mb-1.5" style="color: var(--text-secondary);">Cliente</label>
+                        <select id="newClient" class="input">
                             <option value="tecnolim">Tecnolim</option>
                             <option value="krelectricos">Kr Electricos</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-medium text-slate-500 mb-1.5 uppercase tracking-widest">Tarifa Total COP ($)</label>
-                        <input type="number" id="newTarifa" placeholder="Ej. 1500000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-slate-900 focus:ring-2 focus:ring-slate-200 outline-none transition-all">
+                        <label class="block text-[10px] font-semibold uppercase tracking-[0.1em] mb-1.5" style="color: var(--text-secondary);">Tarifa Total COP ($)</label>
+                        <input type="number" id="newTarifa" placeholder="1500000" class="input tabular">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-medium text-slate-500 mb-3 uppercase tracking-widest">Servicios</label>
-                        <div class="space-y-3">
-                            <label class="flex items-center gap-3 cursor-pointer group">
-                                <input type="checkbox" id="srvDiseno" class="w-4 h-4 text-slate-900 rounded border-slate-300 focus:ring-slate-900">
-                                <span class="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition-colors">Diseño</span>
-                            </label>
-                            <label class="flex items-center gap-3 cursor-pointer group">
-                                <input type="checkbox" id="srvInscripcion" checked class="w-4 h-4 text-slate-900 rounded border-slate-300 focus:ring-slate-900">
-                                <span class="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition-colors">Inscripción</span>
-                            </label>
-                            <label class="flex items-center gap-3 cursor-pointer group">
-                                <input type="checkbox" id="srvAdicional" class="w-4 h-4 text-slate-900 rounded border-slate-300 focus:ring-slate-900">
-                                <span class="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition-colors">Trámite Adicional</span>
-                            </label>
+                        <label class="block text-[10px] font-semibold uppercase tracking-[0.1em] mb-2.5" style="color: var(--text-secondary);">Servicios</label>
+                        <div class="space-y-2">
+                            ${[
+                                {id: 'srvDiseno', label: 'Diseño', checked: false},
+                                {id: 'srvInscripcion', label: 'Inscripción', checked: true},
+                                {id: 'srvAdicional', label: 'Trámite Adicional', checked: false}
+                            ].map(s => `
+                                <label class="flex items-center gap-2.5 cursor-pointer p-2 -mx-2 rounded-lg transition" onmouseover="this.style.background='var(--bg-base)'" onmouseout="this.style.background='transparent'">
+                                    <input type="checkbox" id="${s.id}" ${s.checked ? 'checked' : ''} class="w-4 h-4 rounded" style="accent-color: #111827;">
+                                    <span class="text-[13px] font-medium" style="color: var(--text-primary);">${s.label}</span>
+                                </label>
+                            `).join('')}
                         </div>
                     </div>
-                    <div class="pt-6 border-t border-slate-100 flex justify-end">
-                        <button onclick="crearProyecto()" class="brand-solid text-white text-xs font-medium py-3 px-8 rounded-xl shadow-md transition-all">Crear Proyecto</button>
+                    <div class="pt-5 flex justify-end" style="border-top: 1px solid var(--border-hairline);">
+                        <button onclick="crearProyecto()" class="btn btn-primary" style="padding: 10px 24px;">
+                            Crear Proyecto
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1020,7 +1373,6 @@
             const nombreProyecto = document.getElementById('newNombreProyecto').value.trim();
             const cliente = document.getElementById('newClient').value;
             const tarifa = parseFloat(document.getElementById('newTarifa').value);
-
             if (!nombreProyecto) return showToast("Asigna un nombre al proyecto.", "error");
             if (!tarifa) return showToast("Asigna una tarifa válida.", "error");
 
@@ -1030,30 +1382,22 @@
             if (document.getElementById('srvAdicional').checked) servicios.push("Trámite Adicional");
 
             const nuevoId = Date.now();
-
             const { error: errP } = await db.from('proyectos').insert({
-                id: nuevoId,
-                nombre_proyecto: nombreProyecto,
-                cliente, servicios,
-                estado_general: 'Pendiente',
-                tarifa_total: tarifa,
-                pago_inicial: false, pago_final: false,
-                radicado: null,
+                id: nuevoId, nombre_proyecto: nombreProyecto, cliente, servicios,
+                estado_general: 'Pendiente', tarifa_total: tarifa,
+                pago_inicial: false, pago_final: false, radicado: null,
                 fecha_creacion: new Date().toLocaleDateString('es-CO')
             });
-
             if (errP) { console.error(errP); return showToast('Error al crear proyecto', 'error'); }
 
             const docsInsert = catalogoDocumentos.map(d => ({
                 proyecto_id: nuevoId, doc_catalogo_id: d.id,
-                nombre: d.nombre, responsable: d.responsable,
-                estado: 'pendiente', comentario: ''
+                nombre: d.nombre, responsable: d.responsable, estado: 'pendiente', comentario: ''
             }));
             await db.from('documentos').insert(docsInsert);
-
             await db.from('chat').insert({
                 proyecto_id: nuevoId, sender: 'sistema',
-                text: `Proyecto "${nombreProyecto}" creado. Esperando pago inicial.`,
+                text: `Proyecto "${nombreProyecto}" creado.`,
                 date: new Date().toLocaleString('es-CO')
             });
 
@@ -1064,8 +1408,7 @@
 
         async function agregarMensaje(pId, text, sender = currentUser) {
             const { error } = await db.from('chat').insert({
-                proyecto_id: pId, sender, text,
-                date: new Date().toLocaleString('es-CO')
+                proyecto_id: pId, sender, text, date: new Date().toLocaleString('es-CO')
             });
             if (error) console.error('Error chat:', error);
             await cargarProyectos();
@@ -1093,32 +1436,20 @@
             const updates = etapa === 'inicial' ? { pago_inicial: true } : { pago_final: true };
             const { error } = await db.from('proyectos').update(updates).eq('id', pId);
             if (error) return showToast('Error al registrar pago', 'error');
-
-            await agregarMensaje(pId, `Pago ${etapa === 'inicial' ? 'del 50% inicial' : 'final'} confirmado.`, 'sistema');
+            await agregarMensaje(pId, `Pago ${etapa === 'inicial' ? 'inicial' : 'final'} confirmado.`, 'sistema');
             showToast(`Pago ${etapa} confirmado`);
-
             await cargarProyectos();
             await evaluarEstadoGlobal(pId);
             await cargarProyectos();
-            renderProjectList();
-            renderWorkspace();
-        }
-
-        async function simularPagoCliente(pId, etapa) {
-            const confirmacion = confirm(`Estás a punto de pagar la cuota de este proyecto mediante la pasarela segura.\n\n¿Confirmar transacción simulada?`);
-            if (confirmacion) await accionPago(pId, etapa);
+            renderProjectList(); renderWorkspace();
         }
 
         async function revertirPago(pId) {
-            const { error } = await db.from('proyectos').update({
-                pago_inicial: false, estado_general: 'Pendiente'
-            }).eq('id', pId);
+            const { error } = await db.from('proyectos').update({ pago_inicial: false, estado_general: 'Pendiente' }).eq('id', pId);
             if (error) return showToast('Error al revertir', 'error');
-            await agregarMensaje(pId, 'Pago inicial revertido por administración. Área bloqueada.', 'sistema');
-            showToast('Pago revertido. Área bloqueada.', 'error');
-            await cargarProyectos();
-            renderProjectList();
-            renderWorkspace();
+            await agregarMensaje(pId, 'Pago inicial revertido.', 'sistema');
+            showToast('Pago revertido', 'error');
+            await cargarProyectos(); renderProjectList(); renderWorkspace();
         }
 
         async function accionDocumento(pId, docId, accion) {
@@ -1126,144 +1457,108 @@
             const d = p.documentos.find(doc => doc.id === docId);
 
             if (accion === 'aprobar') {
-                await db.from('documentos')
-                    .update({ estado: 'aprobado', comentario: '' })
+                await db.from('documentos').update({ estado: 'aprobado', comentario: '' })
                     .eq('proyecto_id', pId).eq('doc_catalogo_id', docId);
-                await agregarMensaje(pId, `Admin aprobó el documento: ${d.nombre}`, 'sistema');
+                await agregarMensaje(pId, `Admin aprobó: ${d.nombre}`, 'sistema');
                 showToast('Documento aprobado');
             } else if (accion === 'rechazar') {
-                const feedback = prompt("Razón de corrección (visible al cliente):");
+                const feedback = prompt("Razón de corrección:");
                 if (!feedback) return;
-                await db.from('documentos')
-                    .update({ estado: 'rechazado', comentario: feedback })
+                await db.from('documentos').update({ estado: 'rechazado', comentario: feedback })
                     .eq('proyecto_id', pId).eq('doc_catalogo_id', docId);
-                await agregarMensaje(pId, `Admin rechazó: ${d.nombre}. Motivo: ${feedback}`, 'sistema');
+                await agregarMensaje(pId, `Admin rechazó: ${d.nombre}`, 'sistema');
                 showToast('Documento devuelto', 'error');
             }
-
             await cargarProyectos();
             await evaluarEstadoGlobal(pId);
-            await cargarProyectos();
-            renderWorkspace();
+            await cargarProyectos(); renderWorkspace();
         }
 
         async function asignarRadicado(pId) {
             const val = document.getElementById('radicadoInput').value;
             if (!val) return showToast('Escribe un radicado válido', 'error');
-
-            const { error } = await db.from('proyectos').update({
-                radicado: val, estado_general: 'Inscrito'
-            }).eq('id', pId);
+            const { error } = await db.from('proyectos').update({ radicado: val, estado_general: 'Inscrito' }).eq('id', pId);
             if (error) return showToast('Error al asignar radicado', 'error');
-
-            await agregarMensaje(pId, `Radicado oficial asignado: ${val}`, 'sistema');
-            showToast('Radicado asignado exitosamente');
-            await cargarProyectos();
-            renderProjectList();
-            renderWorkspace();
+            await agregarMensaje(pId, `Radicado: ${val}`, 'sistema');
+            showToast('Radicado asignado');
+            await cargarProyectos(); renderProjectList(); renderWorkspace();
         }
 
         async function marcarConforme(pId) {
-            const { error } = await db.from('proyectos').update({
-                estado_general: 'Conforme'
-            }).eq('id', pId);
+            const { error } = await db.from('proyectos').update({ estado_general: 'Conforme' }).eq('id', pId);
             if (error) return showToast('Error al cerrar trámite', 'error');
-
-            await agregarMensaje(pId, `Trámite finalizado (Estado: Conforme).`, 'sistema');
-            showToast('¡Proyecto cerrado exitosamente!');
-            await cargarProyectos();
-            renderProjectList();
-            renderWorkspace();
+            await agregarMensaje(pId, 'Trámite finalizado.', 'sistema');
+            showToast('¡Proyecto cerrado!');
+            await cargarProyectos(); renderProjectList(); renderWorkspace();
         }
 
         async function archivarProyecto(pId) {
-            if (!confirm("¿Seguro que deseas archivar/borrar este proyecto del flujo activo?")) return;
+            if (!confirm("¿Archivar este proyecto?")) return;
             const { error } = await db.from('proyectos').delete().eq('id', pId);
             if (error) return showToast('Error al archivar', 'error');
             showToast('Proyecto archivado');
             activeProjectId = null;
-            await cargarProyectos();
-            setView('inbox');
+            await cargarProyectos(); setView('inbox');
         }
 
         async function duplicarProyecto(pId) {
             const p = proyectos.find(proj => proj.id === pId);
             if (!p) return;
             const nuevoId = Date.now();
-
-            const nuevoNombre = `${p.nombreProyecto} (copia)`;
-
             await db.from('proyectos').insert({
-                id: nuevoId,
-                nombre_proyecto: nuevoNombre,
+                id: nuevoId, nombre_proyecto: `${p.nombreProyecto} (copia)`,
                 cliente: p.cliente, servicios: p.servicios,
                 estado_general: 'Pendiente', tarifa_total: p.tarifaTotal,
                 pago_inicial: false, pago_final: false, radicado: null,
                 fecha_creacion: new Date().toLocaleDateString('es-CO')
             });
-
             const docsInsert = catalogoDocumentos.map(d => ({
                 proyecto_id: nuevoId, doc_catalogo_id: d.id,
-                nombre: d.nombre, responsable: d.responsable,
-                estado: 'pendiente', comentario: ''
+                nombre: d.nombre, responsable: d.responsable, estado: 'pendiente', comentario: ''
             }));
             await db.from('documentos').insert(docsInsert);
             await db.from('chat').insert({
                 proyecto_id: nuevoId, sender: 'sistema',
-                text: `Proyecto duplicado desde "${p.nombreProyecto}".`,
+                text: `Duplicado desde "${p.nombreProyecto}".`,
                 date: new Date().toLocaleString('es-CO')
             });
-
-            showToast('Proyecto duplicado exitosamente');
-            await cargarProyectos();
-            seleccionarProyecto(nuevoId);
+            showToast('Proyecto duplicado');
+            await cargarProyectos(); seleccionarProyecto(nuevoId);
         }
 
         // ============================================
-        // EXPORTAR DOSSIER
+        // DOSSIER
         // ============================================
         async function descargarDossier(pId) {
-            showToast('Empaquetando documentos técnicos...', 'success');
+            showToast('Empaquetando documentos...');
             const p = proyectos.find(proj => proj.id === pId);
             if (!p) return;
-
             try {
                 const zip = new JSZip();
-                const folderName = `Expediente_${p.cliente.toUpperCase()}_${p.radicado || 'Borrador'}`;
+                const folderName = `${p.nombreProyecto.replace(/[\\/:*?"<>|]/g, '_')}_${p.radicado || 'Borrador'}`;
                 const folder = zip.folder(folderName);
-
                 p.documentos.forEach(doc => {
                     if (doc.estado === 'aprobado') {
-                        const content = `Documento: ${doc.nombre}\nResponsable: ${doc.responsable.toUpperCase()}\nEstado: APROBADO VALIDADO`;
-                        folder.file(`${doc.id}_${doc.nombre.replace(/ /g, '_')}.txt`, content);
+                        folder.file(`${doc.id}_${doc.nombre.replace(/ /g, '_')}.txt`,
+                            `Documento: ${doc.nombre}\nResponsable: ${doc.responsable}\nEstado: APROBADO`);
                     }
                 });
-
-                const resumen = `NOVOLT - RESUMEN DEL PROYECTO\n\nProyecto: ${p.nombreProyecto}\nCliente: ${p.cliente.toUpperCase()}\nServicios: ${p.servicios.join(', ')}\nTarifa Total: ${formatCurrency(p.tarifaTotal)}\nEstado: ${p.estadoGeneral}\nExportado: ${new Date().toLocaleString('es-CO')}`;
-                folder.file("00_Resumen_Proyecto.txt", resumen);
-
+                folder.file("00_Resumen.txt",
+                    `NOVOLT\n\nProyecto: ${p.nombreProyecto}\nCliente: ${p.cliente}\nServicios: ${p.servicios.join(', ')}\nTarifa: ${formatCurrency(p.tarifaTotal)}\nEstado: ${p.estadoGeneral}\nFecha: ${new Date().toLocaleString('es-CO')}`);
                 const blob = await zip.generateAsync({ type: "blob" });
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement("a");
-                a.style.display = "none";
-                a.href = url;
-                a.download = `${folderName}.zip`;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-
-                await agregarMensaje(pId, `Exportación exitosa: Dossier descargado en .ZIP`, 'sistema');
-                showToast('Dossier descargado con éxito');
+                a.href = url; a.download = `${folderName}.zip`;
+                document.body.appendChild(a); a.click();
+                window.URL.revokeObjectURL(url); document.body.removeChild(a);
+                await agregarMensaje(pId, `Dossier descargado.`, 'sistema');
+                showToast('Dossier descargado');
                 renderWorkspace();
-            } catch (error) {
-                console.error("Error generando ZIP: ", error);
-                showToast('Error al empaquetar el ZIP', 'error');
-            }
+            } catch (e) { console.error(e); showToast('Error al empaquetar', 'error'); }
         }
 
         // ============================================
-        // ASISTENTE IA
+        // IA
         // ============================================
         let aiOpen = false;
         function toggleAI() {
@@ -1275,30 +1570,20 @@
             const inputEl = document.getElementById('aiInput');
             const question = inputEl.value.trim();
             if (!question) return;
-
             const chatBox = document.getElementById('aiChat');
-
-            chatBox.innerHTML += `
-                <div class="brand-solid text-white p-3 rounded-xl rounded-tr-sm self-end shadow-sm max-w-[85%] leading-relaxed font-medium">
-                    ${question}
-                </div>`;
+            chatBox.innerHTML += `<div class="chat-bubble-me p-2.5 text-[12px] self-end max-w-[85%] leading-relaxed">${question}</div>`;
             inputEl.value = '';
             chatBox.scrollTop = chatBox.scrollHeight;
-
             const typingId = 'typing-' + Date.now();
-            chatBox.innerHTML += `
-                <div id="${typingId}" class="bg-white border border-slate-200 text-slate-400 p-3 rounded-xl rounded-tl-sm self-start shadow-sm w-fit flex gap-1">
-                    <span class="animate-bounce">.</span><span class="animate-bounce" style="animation-delay: 0.1s">.</span><span class="animate-bounce" style="animation-delay: 0.2s">.</span>
-                </div>`;
+            chatBox.innerHTML += `<div id="${typingId}" class="chat-bubble-other p-2.5 self-start flex gap-1 text-[12px]" style="color: var(--text-tertiary);">
+                <span class="animate-bounce">.</span><span class="animate-bounce" style="animation-delay:.1s">.</span><span class="animate-bounce" style="animation-delay:.2s">.</span>
+            </div>`;
             chatBox.scrollTop = chatBox.scrollHeight;
-
             const dbContext = JSON.stringify(proyectos.filter(p => currentUser === 'admin' || p.cliente === currentUser));
-            const sysPrompt = `Eres un asistente de gestión de proyectos dentro de Novolt. El usuario actual es '${currentUser}'. Responde de forma cortés, ejecutiva y MUY CONCISA (máximo 2-3 líneas cortas). Responde basándote estrictamente en este estado de la base de datos: ${dbContext}`;
-
+            const sysPrompt = `Asistente de Novolt. Usuario: '${currentUser}'. Responde cortés y CONCISO (máx 2-3 líneas). Datos: ${dbContext}`;
             try {
                 const apiKey = "";
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-preview:generateContent?key=${apiKey}`;
-
                 const response = await fetch(apiUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1307,19 +1592,14 @@
                         systemInstruction: { parts: [{ text: sysPrompt }] }
                     })
                 });
-
                 const data = await response.json();
                 const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "No pude procesar la respuesta.";
-
                 document.getElementById(typingId).remove();
-                chatBox.innerHTML += `
-                    <div class="bg-white border border-slate-200 text-slate-700 p-3 rounded-xl rounded-tl-sm self-start shadow-sm max-w-[90%] leading-relaxed font-medium">
-                        ${aiText}
-                    </div>`;
+                chatBox.innerHTML += `<div class="chat-bubble-other p-2.5 text-[12px] self-start max-w-[90%] leading-relaxed">${aiText}</div>`;
                 chatBox.scrollTop = chatBox.scrollHeight;
             } catch (error) {
                 document.getElementById(typingId).remove();
-                chatBox.innerHTML += `<div class="text-red-500 text-[10px] font-medium self-start">Error de conexión con la IA.</div>`;
+                chatBox.innerHTML += `<div class="text-[10px] self-start" style="color:#B91C1C;">Error de conexión.</div>`;
             }
         }
 
