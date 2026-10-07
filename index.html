@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novolt · Gestión de Proyectos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script async defer src="https://apis.google.com/js/api.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; overflow: hidden; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .glass { background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.3); }
+        .toast-enter { animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        
+        .brand-solid { background-color: #0f172a; }
+        .brand-solid:hover { background-color: #1e293b; }
+        .sidebar-bg { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); }
+        .login-bg { background: radial-gradient(circle at 20% 20%, rgba(15,23,42,0.08) 0%, transparent 55%), radial-gradient(circle at 80% 80%, rgba(15,23,42,0.05) 0%, transparent 50%), linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); }
+        .nav-active { background-color: #0f172a; color: white !important; box-shadow: 0 4px 12px rgba(15,23,42,0.2); }
+        .nav-active i { color: white !important; }
+        
+        .chat-panel { height: calc(100vh - 3rem); }
+        .card-glow:hover { box-shadow: 0 10px 30px -10px rgba(15,23,42,0.12); }
+    </style>
+</head>
+<body class="text-slate-800 h-screen w-full flex text-sm font-normal">
+
+    <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- PANTALLA DE LOGIN -->
+    <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center login-bg">
+        <div class="w-full max-w-md p-8">
+            <div class="bg-white/90 backdrop-blur-xl border border-white/60 rounded-3xl p-8 shadow-2xl shadow-slate-300/40">
+                <div class="text-center mb-8">
+                    <img src="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png" alt="Novolt" class="w-24 h-24 object-contain mx-auto mb-3">
+                    <h1 class="text-3xl font-bold tracking-tight text-slate-900 mb-1">Novolt</h1>
+                    <p class="text-xs text-slate-500 font-medium uppercase tracking-widest">Sistema de Gestión</p>
+                </div>
+
+                <form id="loginForm" onsubmit="event.preventDefault(); hacerLogin();" class="space-y-4">
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500 mb-1.5 uppercase tracking-widest">Correo Electrónico</label>
+                        <div class="relative">
+                            <i class="ph ph-envelope absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="email" id="loginEmail" required placeholder="tu@correo.com" class="w-full bg-slate-50 border border-slate-200 pl-10 pr-4 py-3 rounded-xl text-sm focus:border-slate-900 focus:ring-2 focus:ring-slate-200 outline-none transition-all">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500 mb-1.5 uppercase tracking-widest">Contraseña</label>
+                        <div class="relative">
+                            <i class="ph ph-lock-key absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-200 pl-10 pr-4 py-3 rounded-xl text-sm focus:border-slate-900 focus:ring-2 focus:ring-slate-200 outline-none transition-all">
+                        </div>
+                    </div>
+
+                    <div id="loginError" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 flex items-start gap-2">
+                        <i class="ph ph-warning-circle text-red-500 text-base flex-shrink-0 mt-0.5"></i>
+                        <span id="loginErrorText"></span>
+                    </div>
+
+                    <button type="submit" id="loginBtn" class="w-full brand-solid text-white text-sm font-medium py-3.5 rounded-xl shadow-lg shadow-slate-900/20 transition-all flex items-center justify-center gap-2 mt-2">
+                        <span id="loginBtnText">Entrar</span>
+                        <i id="loginBtnIcon" class="ph ph-arrow-right"></i>
+                        <i id="loginBtnLoader" class="ph ph-circle-notch animate-spin hidden"></i>
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-6 border-t border-slate-100 text-center">
+                    <p class="text-[10px] text-slate-400 font-medium uppercase tracking-widest">Novolt © 2026</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- APP PRINCIPAL -->
+    <div id="appContainer" class="hidden h-screen w-full flex">
+
+        <aside class="w-20 sidebar-bg border-r border-slate-200 flex flex-col items-center py-6 shadow-sm z-20 flex-shrink-0 transition-all relative">
+            <div class="mb-5 flex flex-col items-center">
+                <img src="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png" alt="Novolt" class="w-11 h-11 object-contain">
+            </div>
+
+            <div class="relative group mb-8 flex flex-col items-center">
+                <div id="userAvatar" class="w-10 h-10 bg-slate-900 text-white rounded-xl flex items-center justify-center font-medium shadow-md">
+                    --
+                </div>
+                <span class="text-[9px] font-medium text-slate-400 uppercase tracking-widest mt-2 pointer-events-none" id="userRoleLabel">--</span>
+            </div>
+
+            <nav class="flex flex-col gap-3 w-full px-2" id="mainNav"></nav>
+
+            <div class="mt-auto flex flex-col gap-2">
+                <button onclick="hacerLogout()" title="Cerrar sesión" class="w-10 h-10 text-slate-400 hover:text-red-600 flex items-center justify-center rounded-xl hover:bg-red-50 transition">
+                    <i class="ph ph-sign-out text-xl"></i>
+                </button>
+                <button class="w-10 h-10 text-slate-400 hover:text-slate-900 flex items-center justify-center rounded-xl hover:bg-slate-100 transition">
+                    <i class="ph ph-gear text-xl"></i>
+                </button>
+            </div>
+        </aside>
+
+        <aside class="w-80 sidebar-bg border-r border-slate-200 flex flex-col h-full flex-shrink-0 relative">
+            <div class="glass px-6 py-5 z-10 border-b border-slate-200/60">
+                <h2 class="text-lg font-semibold tracking-tight text-slate-900 flex items-center gap-2">
+                    <i class="ph ph-tray text-slate-700"></i>
+                    Bandeja de Entrada
+                </h2>
+                <div class="mt-4 relative">
+                    <i class="ph ph-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" placeholder="Buscar proyecto..." class="w-full bg-white border border-slate-200 pl-9 pr-4 py-2 rounded-xl text-xs focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200 transition-all">
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 space-y-2" id="inboxList"></div>
+        </aside>
+
+        <main class="flex-1 h-full bg-white overflow-y-auto relative" id="workspace"></main>
+
+        <div class="fixed bottom-6 right-6 z-40">
+            <button onclick="toggleAI()" class="w-12 h-12 brand-solid text-white rounded-full shadow-lg shadow-slate-900/30 flex items-center justify-center hover:scale-105 transition-all">
+                <i class="ph ph-sparkle text-xl"></i>
+            </button>
+            <div id="aiPanel" class="hidden absolute bottom-16 right-0 w-80 bg-white border border-slate-200 rounded-2xl shadow-xl flex flex-col overflow-hidden origin-bottom-right transition-all">
+                <div class="brand-solid p-4 flex justify-between items-center text-white">
+                    <div class="flex items-center gap-2">
+                        <i class="ph ph-sparkle"></i>
+                        <span class="font-medium text-sm">Asistente Novolt</span>
+                    </div>
+                    <button onclick="toggleAI()" class="hover:text-slate-300"><i class="ph ph-x"></i></button>
+                </div>
+                <div id="aiChat" class="h-64 overflow-y-auto p-4 flex flex-col gap-3 bg-slate-50 text-xs">
+                    <div class="bg-white border border-slate-200 text-slate-700 p-3 rounded-xl rounded-tl-sm self-start shadow-sm w-11/12 leading-relaxed font-medium">
+                        Hola. Conozco el estado actual de todos los proyectos. ¿En qué te puedo ayudar?
+                    </div>
+                </div>
+                <div class="p-3 bg-white border-t border-slate-200">
+                    <div class="flex gap-2">
+                        <input type="text" id="aiInput" placeholder="Pregunta algo..." class="flex-1 bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg text-xs focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200" onkeypress="if(event.key === 'Enter') askAI()">
+                        <button onclick="askAI()" class="w-8 h-8 brand-solid text-white rounded-lg flex items-center justify-center transition"><i class="ph ph-paper-plane-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURACIÓN SUPABASE
+        // ============================================
+        const SUPABASE_URL = 'https://tkwbjgklfanfowvyhmuq.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRrd2JqZ2tsZmFuZm93dnlobXVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxMTc2NDUsImV4cCI6MjEwNTY5MzY0NX0.F5AEdZQMg_R8AF5QXDQ8-Lg6MOKiBVb8M8gG7Hmb_rE';
+
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // ============================================
+        // CONFIGURACIÓN GOOGLE DRIVE
+        // ============================================
+        const GOOGLE_CLIENT_ID = '37576911398-sp6p7551evu8rqdvac8kjjijrr4isfdk.apps.googleusercontent.com';
+        const DRIVE_ROOT_FOLDER_ID = '1LEzGJKbNlaojt27vfnFJ0tfTG0mPBhv9';
+        const DRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly';
+
+        let googleTokenClient = null;
+        let googleAccessToken = null;
+        let gapiReady = false;
+
+        // ============================================
+        // CATÁLOGO Y ESTADO
+        // ============================================
+        const catalogoDocumentos = [
+            { id: 0, nombre: "Factura", responsable: "cliente" },
+            { id: 1, nombre: "Diagrama unifilar", responsable: "admin" },
+            { id: 2, nombre: "Certificado de inversor", responsable: "cliente" },
+            { id: 3, nombre: "Declaración de cumplimiento", responsable: "cliente" },
+            { id: 4, nombre: "Declaración de cumplimiento (2)", responsable: "cliente" },
+            { id: 5, nombre: "Acta de autodeclaración constructor", responsable: "admin" },
+            { id: 6, nombre: "Cédula", responsable: "cliente" },
+            { id: 7, nombre: "CTL", responsable: "cliente" },
+            { id: 8, nombre: "Ficha técnica inversor", responsable: "admin" },
+            { id: 9, nombre: "Ficha técnica panel", responsable: "admin" },
+            { id: 10, nombre: "Disponibilidad de red", responsable: "admin" },
+            { id: 11, nombre: "Cuadro de carga", responsable: "admin" },
+            { id: 12, nombre: "Certificado de constructor", responsable: "admin" },
+            { id: 13, nombre: "Espacio de trabajo", responsable: "admin" },
+            { id: 14, nombre: "Distancia de seguridad", responsable: "admin" },
+            { id: 15, nombre: "Memoria de cálculo", responsable: "admin" },
+            { id: 16, nombre: "Disposición de paneles", responsable: "admin" },
+            { id: 17, nombre: "Plan de mantenimiento", responsable: "admin" }
+        ];
+
+        let currentUser = null;
+        let currentUserEmail = null;
+        let currentUserId = null;
+        let currentUserName = null;
+        let activeProjectId = null;
+        let viewMode = 'inbox';
+        let proyectos = [];
+
+        // ============================================
+        // AUTENTICACIÓN
+        // ============================================
+        async function hacerLogin() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            const btn = document.getElementById('loginBtn');
+            const btnText = document.getElementById('loginBtnText');
+            const btnIcon = document.getElementById('loginBtnIcon');
+            const btnLoader = document.getElementById('loginBtnLoader');
+            const errorBox = document.getElementById('loginError');
+            const errorText = document.getElementById('loginErrorText');
+
+            errorBox.classList.add('hidden');
+            btnText.textContent = 'Verificando...';
+            btnIcon.classList.add('hidden');
+            btnLoader.classList.remove('hidden');
+            btn.disabled = true;
+
+            const { data, error } = await db.auth.signInWithPassword({ email, password });
+
+            if (error) {
+                btnText.textContent = 'Entrar';
+                btnIcon.classList.remove('hidden');
+                btnLoader.classList.add('hidden');
+                btn.disabled = false;
+
+                errorText.textContent = error.message === 'Invalid login credentials'
+                    ? 'Correo o contraseña incorrectos.'
+                    : (error.message === 'Email not confirmed'
+                        ? 'El correo aún no ha sido confirmado.'
+                        : error.message);
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            await iniciarAppConSesion(data.user);
+        }
+
+        async function hacerLogout() {
+            await db.auth.signOut();
+            currentUser = null;
+            currentUserEmail = null;
+            currentUserId = null;
+            currentUserName = null;
+            activeProjectId = null;
+            proyectos = [];
+
+            document.getElementById('appContainer').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('loginForm').reset();
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('loginError').classList.add('hidden');
+            document.getElementById('loginBtn').disabled = false;
+            document.getElementById('loginBtnText').textContent = 'Entrar';
+            document.getElementById('loginBtnIcon').classList.remove('hidden');
+            document.getElementById('loginBtnLoader').classList.add('hidden');
+        }
+
+        async function iniciarAppConSesion(user) {
+            currentUserId = user.id;
+            currentUserEmail = user.email;
+
+            const { data: perfil, error } = await db
+                .from('perfiles')
+                .select('rol, nombre')
+                .eq('id', user.id)
+                .maybeSingle();
+
+            if (error || !perfil) {
+                console.error('Error cargando perfil:', error);
+                alert('Tu usuario no tiene un perfil asignado. Contacta al administrador.');
+                await db.auth.signOut();
+                return;
+            }
+
+            currentUser = perfil.rol;
+            currentUserName = perfil.nombre;
+
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('appContainer').classList.remove('hidden');
+
+            document.getElementById('userAvatar').innerText = getAvatar(currentUser, currentUserName);
+            document.getElementById('userRoleLabel').innerText = currentUser === 'admin' ? 'Admin' : 'Cliente';
+
+            renderNav();
+            await cargarProyectos();
+            setView('inbox');
+        }
+
+        async function verificarSesion() {
+            const { data: { session } } = await db.auth.getSession();
+            if (session?.user) {
+                await iniciarAppConSesion(session.user);
+            }
+        }
+
+        db.auth.onAuthStateChange((event) => {
+            if (event === 'SIGNED_OUT') {
+                document.getElementById('appContainer').classList.add('hidden');
+                document.getElementById('loginScreen').classList.remove('hidden');
+            }
+        });
+
+        // ============================================
+        // CARGA DESDE SUPABASE
+        // ============================================
+        async function cargarProyectos() {
+            const { data: proys, error: errP } = await db
+                .from('proyectos')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (errP) {
+                console.error('Error cargando proyectos:', errP);
+                showToast('Error al cargar proyectos', 'error');
+                return;
+            }
+
+            const { data: docs } = await db.from('documentos').select('*');
+            const { data: chats } = await db.from('chat').select('*').order('created_at', { ascending: true });
+
+            proyectos = (proys || []).map(p => ({
+                id: p.id,
+                nombreProyecto: p.nombre_proyecto || `Proyecto ${p.cliente}`,
+                cliente: p.cliente,
+                servicios: p.servicios || [],
+                estadoGeneral: p.estado_general,
+                tarifaTotal: Number(p.tarifa_total),
+                pagos: { inicial: p.pago_inicial, final: p.pago_final },
+                radicado: p.radicado,
+                fechaCreacion: p.fecha_creacion,
+                drive_folder_id: p.drive_folder_id || null,
+                documentos: (docs || [])
+                    .filter(d => d.proyecto_id === p.id)
+                    .sort((a, b) => a.doc_catalogo_id - b.doc_catalogo_id)
+                    .map(d => ({
+                        id: d.doc_catalogo_id,
+                        _dbId: d.id,
+                        nombre: d.nombre,
+                        responsable: d.responsable,
+                        estado: d.estado,
+                        comentario: d.comentario || ''
+                    })),
+                chat: (chats || [])
+                    .filter(c => c.proyecto_id === p.id)
+                    .map(c => ({ sender: c.sender, text: c.text, date: c.date }))
+            }));
+        }
+
+        // ============================================
+        // UTILIDADES
+        // ============================================
+        function formatCurrency(val) {
+            return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(val);
+        }
+
+        function getAvatar(rol, nombre) {
+            if (rol === 'admin') return 'AD';
+            if (nombre) return nombre.substring(0, 2).toUpperCase();
+            return rol.substring(0, 2).toUpperCase();
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const isError = type === 'error';
+            toast.className = `toast-enter flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border ${isError ? 'bg-red-50 border-red-200 text-red-800' : 'bg-slate-900 border-slate-800 text-white'} text-xs font-medium`;
+            toast.innerHTML = `<i class="ph ${isError ? 'ph-warning-circle text-red-500' : 'ph-check-circle text-emerald-400'} text-lg"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ============================================
+        // GOOGLE DRIVE
+        // ============================================
+        function initGoogleDrive() {
+            if (typeof google === 'undefined' || !google.accounts) return setTimeout(initGoogleDrive, 500);
+
+            googleTokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: GOOGLE_CLIENT_ID,
+                scope: DRIVE_SCOPES,
+                callback: () => {},
+            });
+
+            gapi.load('client', async () => {
+                await gapi.client.init({});
+                await gapi.client.load('drive', 'v3');
+                gapiReady = true;
+            });
+        }
+
+        function solicitarAccesoDrive() {
+            return new Promise((resolve, reject) => {
+                if (googleAccessToken) return resolve(googleAccessToken);
+                if (!googleTokenClient) return reject(new Error('Google no inicializado'));
+                googleTokenClient.callback = (resp) => {
+                    if (resp.error) return reject(resp);
+                    googleAccessToken = resp.access_token;
+                    resolve(googleAccessToken);
+                };
+                googleTokenClient.requestAccessToken({ prompt: '' });
+            });
+        }
+
+        async function obtenerOCrearCarpetaProyecto(pId) {
+            const p = proyectos.find(proj => proj.id === pId);
+            if (!p) throw new Error('Proyecto no encontrado');
+
+            if (p.drive_folder_id) return p.drive_folder_id;
+
+            const nombreBase = sanitizarNombreArchivo(p.nombreProyecto).substring(0, 80);
+
+            const qBuscar = `name contains '${nombreBase.replace(/'/g, "\\'")}' and '${DRIVE_ROOT_FOLDER_ID}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+            const search = await gapi.client.drive.files.list({
+                q: qBuscar,
+                fields: 'files(id,name)',
+                supportsAllDrives: true,
+                includeItemsFromAllDrives: true,
+                pageSize: 100
+            });
+
+            const existentes = search.result.files || [];
+            let siguienteNumero = 1;
+            existentes.forEach(f => {
+                const match = f.name.match(/\((\d+)\)\s*$/);
+                if (match) {
+                    const n = parseInt(match[1], 10);
+                    if (n >= siguienteNumero) siguienteNumero = n + 1;
+                } else if (f.name === nombreBase) {
+                    if (siguienteNumero < 2) siguienteNumero = 2;
+                }
+            });
+
+            const nombreFinal = siguienteNumero === 1 ? nombreBase : `${nombreBase} (${siguienteNumero})`;
+
+            const create = await gapi.client.drive.files.create({
+                resource: {
+                    name: nombreFinal,
+                    mimeType: 'application/vnd.google-apps.folder',
+                    parents: [DRIVE_ROOT_FOLDER_ID]
+                },
+                fields: 'id',
+                supportsAllDrives: true
+            });
+            const folderId = create.result.id;
+
+            await db.from('proyectos').update({ drive_folder_id: folderId }).eq('id', pId);
+            p.drive_folder_id = folderId;
+
+            showToast(`Carpeta creada en Drive: "${nombreFinal}"`);
+            return folderId;
+        }
+
+        function sanitizarNombreArchivo(nombre) {
+            return nombre.replace(/[\\/:*?"<>|]/g, '_').trim();
+        }
+
+        function construirNombreArchivo(doc) {
+            return `${doc.id}_${sanitizarNombreArchivo(doc.nombre).replace(/\s+/g, '_')}`;
+        }
+
+        async function subirArchivoADrive(folderId, file, docBaseName) {
+            const ext = file.name.split('.').pop();
+            const finalName = `${docBaseName}.${ext}`;
+
+            const metadata = {
+                name: finalName,
+                parents: [folderId],
+                mimeType: file.type || 'application/octet-stream'
+            };
+
+            const form = new FormData();
+            form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+            form.append('file', file);
+
+            const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,webViewLink', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${googleAccessToken}` },
+                body: form
+            });
+
+            if (!res.ok) {
+                const err = await res.text();
+                console.error('Drive upload error:', err);
+                throw new Error('Error subiendo archivo a Drive');
+            }
+            return await res.json();
+        }
+
+        async function escanearCarpetaProyecto(pId) {
+            try {
+                await solicitarAccesoDrive();
+                const p = proyectos.find(proj => proj.id === pId);
+                if (!p || !p.drive_folder_id) {
+                    showToast('Primero sube un archivo para crear la carpeta', 'error');
+                    return;
+                }
+
+                const archivos = (await gapi.client.drive.files.list({
+                    q: `'${p.drive_folder_id}' in parents and trashed=false`,
+                    fields: 'files(id,name)',
+                    pageSize: 100,
+                    supportsAllDrives: true,
+                    includeItemsFromAllDrives: true
+                })).result.files || [];
+
+                let cambios = 0;
+                for (const doc of p.documentos) {
+                    if (doc.estado === 'aprobado' || doc.estado === 'subido') continue;
+                    const base = construirNombreArchivo(doc).toLowerCase();
+                    const encontrado = archivos.find(a => {
+                        const name = a.name.toLowerCase();
+                        return name === base || name.startsWith(base + '.');
+                    });
+                    if (encontrado) {
+                        await db.from('documentos')
+                            .update({ estado: 'subido', comentario: `Drive: ${encontrado.name}` })
+                            .eq('proyecto_id', pId)
+                            .eq('doc_catalogo_id', doc.id);
+                        cambios++;
+                    }
+                }
+                if (cambios > 0) {
+                    showToast(`${cambios} documento(s) detectado(s) en Drive`);
+                    await agregarMensaje(pId, `Sincronización con Drive: ${cambios} archivo(s) detectado(s) automáticamente.`, 'sistema');
+                    await cargarProyectos();
+                    renderWorkspace();
+                } else {
+                    showToast('No se encontraron archivos nuevos');
+                }
+            } catch (e) {
+                console.error(e);
+                showToast('Error al escanear Drive', 'error');
+            }
+        }
+
+        async function subirDocumentoDesdeInput(pId, docId) {
+            try {
+                await solicitarAccesoDrive();
+                const p = proyectos.find(proj => proj.id === pId);
+                const doc = p.documentos.find(d => d.id === docId);
+                if (!doc) return;
+
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.dwg';
+                input.onchange = async () => {
+                    const file = input.files[0];
+                    if (!file) return;
+
+                    showToast('Subiendo a Google Drive...');
+                    try {
+                        const folderId = await obtenerOCrearCarpetaProyecto(pId);
+                        const base = construirNombreArchivo(doc);
+                        const result = await subirArchivoADrive(folderId, file, base);
+
+                        await db.from('documentos')
+                            .update({ estado: 'subido', comentario: `Drive: ${result.name}` })
+                            .eq('proyecto_id', pId)
+                            .eq('doc_catalogo_id', docId);
+
+                        await agregarMensaje(pId, `${currentUser === 'admin' ? 'Admin' : 'Cliente'} subió: ${result.name}`, 'sistema');
+                        showToast('Archivo subido correctamente');
+
+                        await cargarProyectos();
+                        await evaluarEstadoGlobal(pId);
+                        await cargarProyectos();
+                        renderWorkspace();
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Error al subir archivo', 'error');
+                    }
+                };
+                input.click();
+            } catch (e) {
+                console.error(e);
+                showToast('Debes conectar Google Drive', 'error');
+            }
+        }
+
+        // ============================================
+        // NAVEGACIÓN
+        // ============================================
+        function renderNav() {
+            const nav = document.getElementById('mainNav');
+            const isActive = (v) => viewMode === v ? 'nav-active' : 'text-slate-400 hover:text-slate-900 hover:bg-slate-100';
+
+            nav.innerHTML = `
+                <button onclick="setView('inbox')" class="w-full aspect-square flex flex-col items-center justify-center gap-1 rounded-xl transition group ${isActive('inbox')}">
+                    <i class="ph ph-tray text-xl group-hover:scale-110 transition-transform"></i>
+                    <span class="text-[9px] font-medium uppercase tracking-wider">Inbox</span>
+                </button>
+                ${currentUser === 'admin' ? `
+                <button onclick="setView('create')" class="w-full aspect-square flex flex-col items-center justify-center gap-1 rounded-xl transition group ${isActive('create')}">
+                    <i class="ph ph-plus-circle text-xl group-hover:scale-110 transition-transform"></i>
+                    <span class="text-[9px] font-medium uppercase tracking-wider">Nuevo</span>
+                </button>
+                <button onclick="setView('metrics')" class="w-full aspect-square flex flex-col items-center justify-center gap-1 rounded-xl transition group ${isActive('metrics')}">
+                    <i class="ph ph-chart-pie-slice text-xl group-hover:scale-110 transition-transform"></i>
+                    <span class="text-[9px] font-medium uppercase tracking-wider">Métricas</span>
+                </button>
+                ` : ''}
+            `;
+        }
+
+        async function setView(view) {
+            viewMode = view;
+            if (view === 'inbox') await cargarProyectos();
+            renderNav();
+            renderProjectList();
+            if (view === 'create' && currentUser === 'admin') {
+                renderCreateForm();
+            } else if (view === 'metrics' && currentUser === 'admin') {
+                renderMetrics();
+            } else {
+                renderWorkspace();
+            }
+        }
+
+        function seleccionarProyecto(id) {
+            activeProjectId = id;
+            viewMode = 'inbox';
+            renderNav();
+            renderProjectList();
+            renderWorkspace();
+        }
+
+        // ============================================
+        // RENDER: LISTA
+        // ============================================
+        function renderProjectList() {
+            const list = document.getElementById('inboxList');
+            list.innerHTML = '';
+            const proyectosVisibles = proyectos.filter(p => currentUser === 'admin' || p.cliente === currentUser);
+
+            if (proyectosVisibles.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center mt-10 text-slate-400 text-xs font-medium flex flex-col items-center gap-2">
+                        <i class="ph ph-folder-dashed text-3xl opacity-50"></i>
+                        No hay proyectos asignados.
+                    </div>`;
+                return;
+            }
+
+            proyectosVisibles.forEach(p => {
+                const isActive = p.id === activeProjectId;
+                const statusColors = {
+                    'Pendiente': 'bg-amber-100 text-amber-700 border-amber-200',
+                    'Completo': 'bg-blue-100 text-blue-700 border-blue-200',
+                    'Inscrito': 'bg-purple-100 text-purple-700 border-purple-200',
+                    'Conforme': 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                };
+
+                list.innerHTML += `
+                    <button onclick="seleccionarProyecto(${p.id})" class="w-full text-left p-4 rounded-2xl transition-all border card-glow ${isActive ? 'bg-white border-slate-900 shadow-md shadow-slate-200' : 'bg-transparent border-transparent hover:bg-white/70'}">
+                        <div class="flex justify-between items-start mb-1 gap-2">
+                            <h3 class="font-semibold text-slate-900 text-sm tracking-tight truncate">${p.nombreProyecto}</h3>
+                            <span class="text-[9px] px-1.5 py-0.5 rounded-sm border uppercase tracking-wider font-medium flex-shrink-0 ${statusColors[p.estadoGeneral]}">${p.estadoGeneral}</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 uppercase tracking-wider font-medium capitalize">${p.cliente.replace('kr', 'KR ')}</p>
+                        <p class="text-xs text-slate-500 truncate mt-1">${p.servicios.join(', ')}</p>
+                        <div class="mt-3 flex items-center justify-between text-[10px] text-slate-400 font-medium tracking-wide">
+                            <span>${p.fechaCreacion}</span>
+                            ${currentUser === 'admin' ? `<span class="text-slate-900 font-semibold">$${(p.tarifaTotal / 1000).toFixed(0)}k</span>` : ''}
+                        </div>
+                    </button>
+                `;
+            });
+        }
+
+        // ============================================
+        // RENDER: WORKSPACE
+        // ============================================
+        function renderWorkspace() {
+            const workspace = document.getElementById('workspace');
+
+            if (!activeProjectId) {
+                workspace.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-slate-300">
+                        <img src="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png" alt="Novolt" class="w-20 h-20 object-contain opacity-20 mb-4">
+                        <p class="text-sm font-medium">Selecciona un proyecto para comenzar</p>
+                    </div>`;
+                return;
+            }
+
+            let p = proyectos.find(proj => proj.id === activeProjectId);
+            if (!p) return;
+
+            const isAdmin = currentUser === 'admin';
+            const docsPendientes = p.documentos.filter(d => d.estado !== 'aprobado').length;
+
+            const accesoBloqueadoCliente = !isAdmin && !p.pagos.inicial;
+
+            const chatHtml = (p.chat || []).map(msg => {
+                const isMe = msg.sender === currentUser;
+                const isSystem = msg.sender === 'sistema';
+                if (isSystem) {
+                    return `<div class="text-center my-3"><span class="text-[9px] font-medium bg-slate-100 border border-slate-200 text-slate-600 px-3 py-1.5 rounded-full uppercase tracking-wider shadow-sm">${msg.text}</span></div>`;
+                }
+                return `
+                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-4 fade-in w-full">
+                    <span class="text-[9px] text-slate-400 mb-1 px-1 font-medium tracking-wide">${msg.sender === 'admin' ? 'Admin' : 'Cliente'} • ${msg.date}</span>
+                    <div class="px-4 py-2.5 rounded-2xl text-xs max-w-[85%] font-normal shadow-sm leading-relaxed ${isMe ? 'bg-slate-900 text-white rounded-br-sm' : 'bg-white border border-slate-200 text-slate-700 rounded-bl-sm'}">
+                        ${msg.text}
+                    </div>
+                </div>`;
+            }).join('');
+
+            let html = `
+            <div class="max-w-7xl mx-auto p-8 fade-in pb-24 flex gap-6 items-start">
+                <div class="flex-1 space-y-8 min-w-0">
+                    <div class="flex justify-between items-start pb-6 border-b border-slate-100 gap-4">
+                        <div class="min-w-0">
+                            <h1 class="text-2xl font-semibold tracking-tight text-slate-900 mb-1 truncate">${p.nombreProyecto}</h1>
+                            <div class="flex flex-wrap gap-3 text-sm text-slate-500 font-normal">
+                                <span class="capitalize">${p.cliente.replace('kr', 'KR ')}</span>
+                                <span>|</span>
+                                <span>${p.servicios.join(' • ')}</span>
+                                <span>|</span>
+                                <span>Creado: ${p.fechaCreacion}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 flex-shrink-0">
+                            ${(isAdmin || p.pagos.inicial) && p.documentos.some(d => d.estado === 'aprobado') ? `
+                                <button onclick="descargarDossier(${p.id})" class="text-xs bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 px-3 py-2 rounded-xl font-medium transition flex items-center gap-1.5 shadow-sm">
+                                    <i class="ph ph-file-zip text-lg"></i> Exportar Dossier
+                                </button>
+                            ` : ''}
+                            ${isAdmin ? `
+                            <button onclick="escanearCarpetaProyecto(${p.id})" class="text-xs bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 px-3 py-2 rounded-xl font-medium transition flex items-center gap-1.5 shadow-sm">
+                                <i class="ph ph-arrows-clockwise text-lg"></i> Sincronizar Drive
+                            </button>
+                            <div class="relative group">
+                                <button class="w-9 h-9 rounded-xl border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-500 transition shadow-sm"><i class="ph ph-dots-three text-xl"></i></button>
+                                <div class="absolute right-0 mt-1 w-48 bg-white border border-slate-200 rounded-xl shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 p-1.5">
+                                    <button onclick="archivarProyecto(${p.id})" class="w-full text-left px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition flex items-center gap-2"><i class="ph ph-trash"></i> Archivar / Borrar</button>
+                                    <button onclick="duplicarProyecto(${p.id})" class="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-lg transition flex items-center gap-2"><i class="ph ph-copy"></i> Duplicar Plantilla</button>
+                                    ${p.pagos.inicial ? `<div class="h-px bg-slate-100 my-1"></div><button onclick="revertirPago(${p.id})" class="w-full text-left px-3 py-2 text-xs font-medium text-orange-600 hover:bg-orange-50 rounded-lg transition flex items-center gap-2"><i class="ph ph-arrow-u-up-left"></i> Revertir Pago Inicial</button>` : ''}
+                                </div>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    ${isAdmin ? `
+                    <section>
+                        <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-widest mb-4 flex items-center gap-2">
+                            <i class="ph ph-wallet text-slate-500 text-base"></i> Flujo Financiero
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="p-5 rounded-2xl border ${p.pagos.inicial ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-white'} shadow-sm flex items-center justify-between transition-all card-glow">
+                                <div>
+                                    <p class="text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-1">Pago Inicial (50%)</p>
+                                    <p class="text-lg font-semibold text-slate-900 tracking-tight">${formatCurrency(p.tarifaTotal / 2)}</p>
+                                </div>
+                                <div>
+                                    ${p.pagos.inicial
+                                        ? `<span class="bg-emerald-100 text-emerald-700 text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5"><i class="ph ph-check-circle text-base"></i> Pagado</span>`
+                                        : `<button onclick="accionPago(${p.id}, 'inicial')" class="bg-white border border-slate-200 shadow-sm text-slate-700 text-xs px-3 py-2 rounded-xl hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900 transition font-medium">Validar Pago</button>`}
+                                </div>
+                            </div>
+                            <div class="p-5 rounded-2xl border ${p.pagos.final ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-white opacity-80'} shadow-sm flex items-center justify-between transition-all card-glow">
+                                <div>
+                                    <p class="text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-1">Pago Final (50%)</p>
+                                    <p class="text-lg font-semibold text-slate-900 tracking-tight">${formatCurrency(p.tarifaTotal / 2)}</p>
+                                </div>
+                                <div>
+                                    ${p.pagos.final
+                                        ? `<span class="bg-emerald-100 text-emerald-700 text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5"><i class="ph ph-check-circle text-base"></i> Pagado</span>`
+                                        : (p.estadoGeneral === 'Completo'
+                                            ? `<button onclick="accionPago(${p.id}, 'final')" class="bg-white border border-slate-200 shadow-sm text-slate-700 text-xs px-3 py-2 rounded-xl hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900 transition font-medium">Validar Pago</button>`
+                                            : `<span class="bg-slate-50 text-slate-400 text-xs px-3 py-1.5 rounded-lg font-medium border border-slate-200">Bloqueado</span>`)}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    ` : ''}
+
+                    ${accesoBloqueadoCliente ? `
+                    <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-8 flex flex-col items-center justify-center text-center text-amber-700 shadow-sm mt-8">
+                        <i class="ph ph-hourglass-medium text-4xl mb-3 opacity-50"></i>
+                        <p class="text-sm font-medium">Área en preparación</p>
+                        <p class="text-xs mt-1.5 opacity-80 max-w-sm font-medium">Tu proyecto está siendo habilitado por el equipo de Novolt. Vuelve pronto.</p>
+                    </div>
+                    ` : `
+                    <section class="mt-8">
+                        <div class="flex justify-between items-end mb-4 border-b border-slate-100 pb-2">
+                            <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-widest flex items-center gap-2">
+                                <i class="ph ph-folder text-slate-500 text-base"></i> Documentación Técnica
+                            </h3>
+                            <span class="text-[10px] text-slate-500 font-medium uppercase tracking-wider">${p.documentos.length - docsPendientes} / ${p.documentos.length} Aprobados</span>
+                        </div>
+
+                        ${!googleAccessToken ? `
+                        <div class="mb-5 bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center justify-between gap-3">
+                            <div class="flex items-start gap-2 text-blue-800">
+                                <i class="ph ph-google-drive-logo text-xl mt-0.5"></i>
+                                <div>
+                                    <p class="text-xs font-semibold">Conecta Google Drive para subir archivos automáticamente</p>
+                                    <p class="text-[10px] opacity-80 mt-0.5">Los archivos se guardarán en la carpeta "${p.nombreProyecto}".</p>
+                                </div>
+                            </div>
+                            <button onclick="solicitarAccesoDrive().then(()=>renderWorkspace()).catch(()=>showToast('No se pudo conectar con Drive','error'))" class="text-xs bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition whitespace-nowrap">Conectar</button>
+                        </div>
+                        ` : ''}
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
+                            ${p.documentos.map(doc => {
+                                const esMiResp = (isAdmin && doc.responsable === 'admin') || (!isAdmin && doc.responsable === 'cliente');
+                                return `
+                                <div class="flex flex-col py-2.5 border-b border-slate-50 last:border-0 group">
+                                    <div class="flex justify-between items-center">
+                                        <div class="flex items-center gap-3">
+                                            <i class="ph ${doc.estado === 'aprobado' ? 'ph-check-circle text-emerald-500' : (doc.estado === 'subido' ? 'ph-clock text-amber-500' : (doc.estado === 'rechazado' ? 'ph-x-circle text-red-500' : 'ph-circle text-slate-300'))} text-xl"></i>
+                                            <div>
+                                                <p class="text-xs font-medium ${doc.estado === 'aprobado' ? 'text-slate-400 line-through' : 'text-slate-700'}">${doc.nombre}</p>
+                                                <p class="text-[9px] font-medium uppercase tracking-widest text-slate-400 mt-0.5">${doc.responsable}</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-1.5">
+                                            ${(doc.estado === 'pendiente' || doc.estado === 'rechazado') && esMiResp ? `
+                                                <button onclick="subirDocumentoDesdeInput(${p.id}, ${doc.id})" class="text-[10px] uppercase font-medium bg-white border border-slate-200 text-slate-600 px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900 transition flex items-center gap-1">
+                                                    <i class="ph ph-upload-simple"></i> Adjuntar
+                                                </button>
+                                            ` : ''}
+                                            ${isAdmin && doc.estado === 'subido' ? `
+                                                <button onclick="accionDocumento(${p.id}, ${doc.id}, 'aprobar')" class="text-[10px] uppercase font-medium bg-emerald-50 border border-emerald-200 text-emerald-700 px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-emerald-100 transition"><i class="ph ph-check"></i></button>
+                                                <button onclick="accionDocumento(${p.id}, ${doc.id}, 'rechazar')" class="text-[10px] uppercase font-medium bg-red-50 border border-red-200 text-red-700 px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-red-100 transition"><i class="ph ph-x"></i></button>
+                                            ` : ''}
+                                            ${!isAdmin && doc.estado === 'subido' ? `<span class="text-[9px] text-amber-600 font-medium px-2 py-1 bg-amber-50 rounded-md border border-amber-100 uppercase tracking-wider">Revisión</span>` : ''}
+                                        </div>
+                                    </div>
+                                    ${doc.comentario && doc.estado === 'rechazado' ? `
+                                        <div class="mt-2 ml-8 text-[11px] text-red-600 bg-red-50/50 p-2.5 rounded-lg border border-red-100/50 flex items-start gap-1.5 font-medium">
+                                            <i class="ph ph-info mt-0.5 text-red-500"></i> <span>${doc.comentario}</span>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </section>
+
+                    ${(p.estadoGeneral === 'Completo' || p.estadoGeneral === 'Inscrito' || p.estadoGeneral === 'Conforme') ? `
+                    <section class="mt-10 pt-6 border-t border-slate-100">
+                         <h3 class="text-xs font-semibold text-slate-900 uppercase tracking-widest mb-4 flex items-center gap-2">
+                            <i class="ph ph-buildings text-slate-500 text-base"></i> Operador de Red
+                        </h3>
+                        ${isAdmin && p.estadoGeneral === 'Completo' ? `
+                            <div class="flex gap-2 items-center">
+                                <input type="text" id="radicadoInput" placeholder="N° Radicado Oficial..." class="flex-1 bg-white border border-slate-200 px-4 py-2.5 rounded-xl text-sm focus:ring-2 focus:ring-slate-200 focus:border-slate-900 outline-none transition-all">
+                                <button onclick="asignarRadicado(${p.id})" class="brand-solid text-white text-xs px-5 py-2.5 rounded-xl font-medium transition shadow-md whitespace-nowrap">Asignar Radicado</button>
+                            </div>
+                        ` : ''}
+                        ${p.radicado ? `
+                            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex items-center justify-between mb-3 shadow-sm">
+                                <div>
+                                    <p class="text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-1">Radicado de Inscripción</p>
+                                    <p class="text-sm font-semibold text-slate-900 font-mono tracking-tight">${p.radicado}</p>
+                                </div>
+                                ${p.estadoGeneral === 'Conforme' ? `<span class="bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs px-3 py-1.5 rounded-xl font-medium flex items-center gap-1.5 shadow-sm"><i class="ph ph-check-circle text-lg"></i> Conforme</span>` : ''}
+                            </div>
+                        ` : ''}
+                        ${isAdmin && p.estadoGeneral === 'Inscrito' && p.pagos.final ? `
+                            <button onclick="marcarConforme(${p.id})" class="w-full bg-white border border-slate-300 hover:border-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 text-slate-700 px-4 py-3 rounded-xl text-xs font-medium transition-all shadow-sm flex items-center justify-center gap-2 mt-4">
+                                <i class="ph ph-seal-check text-lg"></i> Cerrar Trámite (Marcar Conforme)
+                            </button>
+                        ` : ''}
+                    </section>
+                    ` : ''}
+                    `}
+                </div>
+
+                ${!accesoBloqueadoCliente ? `
+                <div class="w-80 flex-shrink-0 sticky top-8">
+                    <div class="border border-slate-200 bg-white shadow-lg shadow-slate-200/60 rounded-3xl flex flex-col chat-panel overflow-hidden">
+                        <div class="brand-solid px-5 py-4 flex items-center justify-between z-10">
+                            <h3 class="text-[11px] font-semibold text-white uppercase tracking-widest flex items-center gap-2">
+                                <i class="ph ph-chat-circle-dots text-base"></i>
+                                Bitácora & Chat
+                            </h3>
+                            <span class="text-[9px] text-slate-300 font-medium">${(p.chat || []).filter(c => c.sender !== 'sistema').length} mensajes</span>
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-5 flex flex-col justify-start bg-slate-50/40" id="projectChatBox">
+                            ${chatHtml}
+                        </div>
+                        <div class="p-3 bg-white border-t border-slate-200">
+                            <div class="flex items-center gap-2 bg-slate-50 rounded-xl p-1.5 border border-slate-200 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-200 transition-all">
+                                <input type="text" id="chatInput-${p.id}" placeholder="Escribe un mensaje..." class="flex-1 bg-transparent border-none px-3 py-1.5 text-xs focus:ring-0 outline-none text-slate-700" onkeypress="if(event.key === 'Enter') enviarMensajeChat(${p.id})">
+                                <button onclick="enviarMensajeChat(${p.id})" class="w-8 h-8 brand-solid text-white rounded-lg flex items-center justify-center transition shadow-sm flex-shrink-0">
+                                    <i class="ph ph-paper-plane-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
+            </div>
+            `;
+            workspace.innerHTML = html;
+
+            const chatBox = document.getElementById('projectChatBox');
+            if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // ============================================
+        // MÉTRICAS
+        // ============================================
+        function renderMetrics() {
+            const workspace = document.getElementById('workspace');
+            let ingresos = 0, porCobrar = 0, completados = 0;
+
+            proyectos.forEach(p => {
+                const cuota = p.tarifaTotal / 2;
+                if (p.pagos.inicial) ingresos += cuota; else porCobrar += cuota;
+                if (p.pagos.final) ingresos += cuota; else if (p.pagos.inicial) porCobrar += cuota;
+                if (p.estadoGeneral === 'Conforme') completados++;
+            });
+
+            workspace.innerHTML = `
+            <div class="max-w-4xl mx-auto p-10 fade-in pb-24">
+                <h2 class="text-2xl font-semibold tracking-tight text-slate-900 mb-8 flex items-center gap-3">
+                    <i class="ph ph-chart-pie-slice text-slate-700"></i>
+                    Dashboard Financiero
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center transition card-glow">
+                        <p class="text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5"><i class="ph ph-wallet text-base"></i> Ingresos Recaudados</p>
+                        <h3 class="text-3xl font-semibold text-slate-900 tracking-tight">${formatCurrency(ingresos)}</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center transition card-glow">
+                        <p class="text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5"><i class="ph ph-clock-countdown text-base"></i> En Tránsito (Por Cobrar)</p>
+                        <h3 class="text-3xl font-semibold text-slate-900 tracking-tight">${formatCurrency(porCobrar)}</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center transition card-glow">
+                        <p class="text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5"><i class="ph ph-check-circle text-base"></i> Tasa de Éxito</p>
+                        <h3 class="text-3xl font-semibold text-slate-900 tracking-tight">${completados} <span class="text-xl text-slate-400 font-normal">/ ${proyectos.length}</span></h3>
+                    </div>
+                </div>
+                <div class="bg-slate-50 rounded-3xl border border-slate-200 p-10 flex flex-col items-center justify-center text-slate-400 min-h-[300px]">
+                    <i class="ph ph-chart-line-up text-5xl mb-4 text-slate-300"></i>
+                    <p class="text-xs font-medium uppercase tracking-widest">Gráficas analíticas (Próximamente)</p>
+                </div>
+            </div>
+            `;
+        }
+
+        // ============================================
+        // FORM CREAR
+        // ============================================
+        function renderCreateForm() {
+            const workspace = document.getElementById('workspace');
+            workspace.innerHTML = `
+            <div class="max-w-2xl mx-auto p-10 fade-in pb-24">
+                <h2 class="text-2xl font-semibold tracking-tight text-slate-900 mb-2 flex items-center gap-3">
+                    <i class="ph ph-plus-circle text-slate-700"></i>
+                    Nuevo Proyecto
+                </h2>
+                <p class="text-xs text-slate-500 font-medium mb-8">Configura los parámetros, cliente y tarifas para iniciar el workflow.</p>
+                <div class="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm space-y-6">
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500 mb-1.5 uppercase tracking-widest">Nombre del Proyecto</label>
+                        <input type="text" id="newNombreProyecto" placeholder="Ej. Planta Solar Norte, Cubierta Bodega 3..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-slate-900 focus:ring-2 focus:ring-slate-200 outline-none transition-all">
+                        <p class="text-[10px] text-slate-400 mt-1.5">Este nombre se usará para la carpeta de Drive y se mostrará en la bandeja.</p>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500 mb-1.5 uppercase tracking-widest">Cliente</label>
+                        <select id="newClient" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-slate-900 focus:ring-2 focus:ring-slate-200 outline-none transition-all">
+                            <option value="tecnolim">Tecnolim</option>
+                            <option value="krelectricos">Kr Electricos</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500 mb-1.5 uppercase tracking-widest">Tarifa Total COP ($)</label>
+                        <input type="number" id="newTarifa" placeholder="Ej. 1500000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-slate-900 focus:ring-2 focus:ring-slate-200 outline-none transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-slate-500 mb-3 uppercase tracking-widest">Servicios</label>
+                        <div class="space-y-3">
+                            <label class="flex items-center gap-3 cursor-pointer group">
+                                <input type="checkbox" id="srvDiseno" class="w-4 h-4 text-slate-900 rounded border-slate-300 focus:ring-slate-900">
+                                <span class="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition-colors">Diseño</span>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer group">
+                                <input type="checkbox" id="srvInscripcion" checked class="w-4 h-4 text-slate-900 rounded border-slate-300 focus:ring-slate-900">
+                                <span class="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition-colors">Inscripción</span>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer group">
+                                <input type="checkbox" id="srvAdicional" class="w-4 h-4 text-slate-900 rounded border-slate-300 focus:ring-slate-900">
+                                <span class="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition-colors">Trámite Adicional</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="pt-6 border-t border-slate-100 flex justify-end">
+                        <button onclick="crearProyecto()" class="brand-solid text-white text-xs font-medium py-3 px-8 rounded-xl shadow-md transition-all">Crear Proyecto</button>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        // ============================================
+        // LÓGICA DE NEGOCIO
+        // ============================================
+        async function crearProyecto() {
+            const nombreProyecto = document.getElementById('newNombreProyecto').value.trim();
+            const cliente = document.getElementById('newClient').value;
+            const tarifa = parseFloat(document.getElementById('newTarifa').value);
+
+            if (!nombreProyecto) return showToast("Asigna un nombre al proyecto.", "error");
+            if (!tarifa) return showToast("Asigna una tarifa válida.", "error");
+
+            let servicios = [];
+            if (document.getElementById('srvDiseno').checked) servicios.push("Diseño");
+            if (document.getElementById('srvInscripcion').checked) servicios.push("Inscripción");
+            if (document.getElementById('srvAdicional').checked) servicios.push("Trámite Adicional");
+
+            const nuevoId = Date.now();
+
+            const { error: errP } = await db.from('proyectos').insert({
+                id: nuevoId,
+                nombre_proyecto: nombreProyecto,
+                cliente, servicios,
+                estado_general: 'Pendiente',
+                tarifa_total: tarifa,
+                pago_inicial: false, pago_final: false,
+                radicado: null,
+                fecha_creacion: new Date().toLocaleDateString('es-CO')
+            });
+
+            if (errP) { console.error(errP); return showToast('Error al crear proyecto', 'error'); }
+
+            const docsInsert = catalogoDocumentos.map(d => ({
+                proyecto_id: nuevoId, doc_catalogo_id: d.id,
+                nombre: d.nombre, responsable: d.responsable,
+                estado: 'pendiente', comentario: ''
+            }));
+            await db.from('documentos').insert(docsInsert);
+
+            await db.from('chat').insert({
+                proyecto_id: nuevoId, sender: 'sistema',
+                text: `Proyecto "${nombreProyecto}" creado. Esperando pago inicial.`,
+                date: new Date().toLocaleString('es-CO')
+            });
+
+            showToast('Proyecto creado con éxito');
+            await cargarProyectos();
+            seleccionarProyecto(nuevoId);
+        }
+
+        async function agregarMensaje(pId, text, sender = currentUser) {
+            const { error } = await db.from('chat').insert({
+                proyecto_id: pId, sender, text,
+                date: new Date().toLocaleString('es-CO')
+            });
+            if (error) console.error('Error chat:', error);
+            await cargarProyectos();
+        }
+
+        async function enviarMensajeChat(pId) {
+            const input = document.getElementById('chatInput-' + pId);
+            if (!input || input.value.trim() === '') return;
+            await agregarMensaje(pId, input.value.trim());
+            input.value = '';
+            renderWorkspace();
+        }
+
+        async function evaluarEstadoGlobal(pId) {
+            const p = proyectos.find(proj => proj.id === pId);
+            if (!p) return;
+            const todosAprobados = p.documentos.every(d => d.estado === 'aprobado');
+            if (todosAprobados && p.estadoGeneral === 'Pendiente') {
+                await db.from('proyectos').update({ estado_general: 'Completo' }).eq('id', pId);
+                await agregarMensaje(pId, 'Documentación completa. Esperando radicación.', 'sistema');
+            }
+        }
+
+        async function accionPago(pId, etapa) {
+            const updates = etapa === 'inicial' ? { pago_inicial: true } : { pago_final: true };
+            const { error } = await db.from('proyectos').update(updates).eq('id', pId);
+            if (error) return showToast('Error al registrar pago', 'error');
+
+            await agregarMensaje(pId, `Pago ${etapa === 'inicial' ? 'del 50% inicial' : 'final'} confirmado.`, 'sistema');
+            showToast(`Pago ${etapa} confirmado`);
+
+            await cargarProyectos();
+            await evaluarEstadoGlobal(pId);
+            await cargarProyectos();
+            renderProjectList();
+            renderWorkspace();
+        }
+
+        async function simularPagoCliente(pId, etapa) {
+            const confirmacion = confirm(`Estás a punto de pagar la cuota de este proyecto mediante la pasarela segura.\n\n¿Confirmar transacción simulada?`);
+            if (confirmacion) await accionPago(pId, etapa);
+        }
+
+        async function revertirPago(pId) {
+            const { error } = await db.from('proyectos').update({
+                pago_inicial: false, estado_general: 'Pendiente'
+            }).eq('id', pId);
+            if (error) return showToast('Error al revertir', 'error');
+            await agregarMensaje(pId, 'Pago inicial revertido por administración. Área bloqueada.', 'sistema');
+            showToast('Pago revertido. Área bloqueada.', 'error');
+            await cargarProyectos();
+            renderProjectList();
+            renderWorkspace();
+        }
+
+        async function accionDocumento(pId, docId, accion) {
+            const p = proyectos.find(proj => proj.id === pId);
+            const d = p.documentos.find(doc => doc.id === docId);
+
+            if (accion === 'aprobar') {
+                await db.from('documentos')
+                    .update({ estado: 'aprobado', comentario: '' })
+                    .eq('proyecto_id', pId).eq('doc_catalogo_id', docId);
+                await agregarMensaje(pId, `Admin aprobó el documento: ${d.nombre}`, 'sistema');
+                showToast('Documento aprobado');
+            } else if (accion === 'rechazar') {
+                const feedback = prompt("Razón de corrección (visible al cliente):");
+                if (!feedback) return;
+                await db.from('documentos')
+                    .update({ estado: 'rechazado', comentario: feedback })
+                    .eq('proyecto_id', pId).eq('doc_catalogo_id', docId);
+                await agregarMensaje(pId, `Admin rechazó: ${d.nombre}. Motivo: ${feedback}`, 'sistema');
+                showToast('Documento devuelto', 'error');
+            }
+
+            await cargarProyectos();
+            await evaluarEstadoGlobal(pId);
+            await cargarProyectos();
+            renderWorkspace();
+        }
+
+        async function asignarRadicado(pId) {
+            const val = document.getElementById('radicadoInput').value;
+            if (!val) return showToast('Escribe un radicado válido', 'error');
+
+            const { error } = await db.from('proyectos').update({
+                radicado: val, estado_general: 'Inscrito'
+            }).eq('id', pId);
+            if (error) return showToast('Error al asignar radicado', 'error');
+
+            await agregarMensaje(pId, `Radicado oficial asignado: ${val}`, 'sistema');
+            showToast('Radicado asignado exitosamente');
+            await cargarProyectos();
+            renderProjectList();
+            renderWorkspace();
+        }
+
+        async function marcarConforme(pId) {
+            const { error } = await db.from('proyectos').update({
+                estado_general: 'Conforme'
+            }).eq('id', pId);
+            if (error) return showToast('Error al cerrar trámite', 'error');
+
+            await agregarMensaje(pId, `Trámite finalizado (Estado: Conforme).`, 'sistema');
+            showToast('¡Proyecto cerrado exitosamente!');
+            await cargarProyectos();
+            renderProjectList();
+            renderWorkspace();
+        }
+
+        async function archivarProyecto(pId) {
+            if (!confirm("¿Seguro que deseas archivar/borrar este proyecto del flujo activo?")) return;
+            const { error } = await db.from('proyectos').delete().eq('id', pId);
+            if (error) return showToast('Error al archivar', 'error');
+            showToast('Proyecto archivado');
+            activeProjectId = null;
+            await cargarProyectos();
+            setView('inbox');
+        }
+
+        async function duplicarProyecto(pId) {
+            const p = proyectos.find(proj => proj.id === pId);
+            if (!p) return;
+            const nuevoId = Date.now();
+
+            const nuevoNombre = `${p.nombreProyecto} (copia)`;
+
+            await db.from('proyectos').insert({
+                id: nuevoId,
+                nombre_proyecto: nuevoNombre,
+                cliente: p.cliente, servicios: p.servicios,
+                estado_general: 'Pendiente', tarifa_total: p.tarifaTotal,
+                pago_inicial: false, pago_final: false, radicado: null,
+                fecha_creacion: new Date().toLocaleDateString('es-CO')
+            });
+
+            const docsInsert = catalogoDocumentos.map(d => ({
+                proyecto_id: nuevoId, doc_catalogo_id: d.id,
+                nombre: d.nombre, responsable: d.responsable,
+                estado: 'pendiente', comentario: ''
+            }));
+            await db.from('documentos').insert(docsInsert);
+            await db.from('chat').insert({
+                proyecto_id: nuevoId, sender: 'sistema',
+                text: `Proyecto duplicado desde "${p.nombreProyecto}".`,
+                date: new Date().toLocaleString('es-CO')
+            });
+
+            showToast('Proyecto duplicado exitosamente');
+            await cargarProyectos();
+            seleccionarProyecto(nuevoId);
+        }
+
+        // ============================================
+        // EXPORTAR DOSSIER
+        // ============================================
+        async function descargarDossier(pId) {
+            showToast('Empaquetando documentos técnicos...', 'success');
+            const p = proyectos.find(proj => proj.id === pId);
+            if (!p) return;
+
+            try {
+                const zip = new JSZip();
+                const folderName = `Expediente_${p.cliente.toUpperCase()}_${p.radicado || 'Borrador'}`;
+                const folder = zip.folder(folderName);
+
+                p.documentos.forEach(doc => {
+                    if (doc.estado === 'aprobado') {
+                        const content = `Documento: ${doc.nombre}\nResponsable: ${doc.responsable.toUpperCase()}\nEstado: APROBADO VALIDADO`;
+                        folder.file(`${doc.id}_${doc.nombre.replace(/ /g, '_')}.txt`, content);
+                    }
+                });
+
+                const resumen = `NOVOLT - RESUMEN DEL PROYECTO\n\nProyecto: ${p.nombreProyecto}\nCliente: ${p.cliente.toUpperCase()}\nServicios: ${p.servicios.join(', ')}\nTarifa Total: ${formatCurrency(p.tarifaTotal)}\nEstado: ${p.estadoGeneral}\nExportado: ${new Date().toLocaleString('es-CO')}`;
+                folder.file("00_Resumen_Proyecto.txt", resumen);
+
+                const blob = await zip.generateAsync({ type: "blob" });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.style.display = "none";
+                a.href = url;
+                a.download = `${folderName}.zip`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                await agregarMensaje(pId, `Exportación exitosa: Dossier descargado en .ZIP`, 'sistema');
+                showToast('Dossier descargado con éxito');
+                renderWorkspace();
+            } catch (error) {
+                console.error("Error generando ZIP: ", error);
+                showToast('Error al empaquetar el ZIP', 'error');
+            }
+        }
+
+        // ============================================
+        // ASISTENTE IA
+        // ============================================
+        let aiOpen = false;
+        function toggleAI() {
+            aiOpen = !aiOpen;
+            document.getElementById('aiPanel').style.display = aiOpen ? 'flex' : 'none';
+        }
+
+        async function askAI() {
+            const inputEl = document.getElementById('aiInput');
+            const question = inputEl.value.trim();
+            if (!question) return;
+
+            const chatBox = document.getElementById('aiChat');
+
+            chatBox.innerHTML += `
+                <div class="brand-solid text-white p-3 rounded-xl rounded-tr-sm self-end shadow-sm max-w-[85%] leading-relaxed font-medium">
+                    ${question}
+                </div>`;
+            inputEl.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            const typingId = 'typing-' + Date.now();
+            chatBox.innerHTML += `
+                <div id="${typingId}" class="bg-white border border-slate-200 text-slate-400 p-3 rounded-xl rounded-tl-sm self-start shadow-sm w-fit flex gap-1">
+                    <span class="animate-bounce">.</span><span class="animate-bounce" style="animation-delay: 0.1s">.</span><span class="animate-bounce" style="animation-delay: 0.2s">.</span>
+                </div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            const dbContext = JSON.stringify(proyectos.filter(p => currentUser === 'admin' || p.cliente === currentUser));
+            const sysPrompt = `Eres un asistente de gestión de proyectos dentro de Novolt. El usuario actual es '${currentUser}'. Responde de forma cortés, ejecutiva y MUY CONCISA (máximo 2-3 líneas cortas). Responde basándote estrictamente en este estado de la base de datos: ${dbContext}`;
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-preview:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: question }] }],
+                        systemInstruction: { parts: [{ text: sysPrompt }] }
+                    })
+                });
+
+                const data = await response.json();
+                const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "No pude procesar la respuesta.";
+
+                document.getElementById(typingId).remove();
+                chatBox.innerHTML += `
+                    <div class="bg-white border border-slate-200 text-slate-700 p-3 rounded-xl rounded-tl-sm self-start shadow-sm max-w-[90%] leading-relaxed font-medium">
+                        ${aiText}
+                    </div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            } catch (error) {
+                document.getElementById(typingId).remove();
+                chatBox.innerHTML += `<div class="text-red-500 text-[10px] font-medium self-start">Error de conexión con la IA.</div>`;
+            }
+        }
+
+        // ============================================
+        // INICIO
+        // ============================================
+        initGoogleDrive();
+        verificarSesion();
+    </script>
+</body>
+</html>
