@@ -1,4 +1,4 @@
-// api/gemini.js — Proxy seguro para Google Gemini (soporta claves AQ.)
+// api/gemini.js — Proxy Gemini con la API nueva (Interactions)
 export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -13,24 +13,24 @@ export default async function handler(req, res) {
     const API_KEY = process.env.GEMINI_API_KEY;
     if (!API_KEY) return res.status(500).json({ error: 'API key no configurada en el servidor' });
 
-    const sysPrompt = `Eres el asistente de Novolt, un sistema de gestión de proyectos solares y certificaciones eléctricas. 
-Responde de forma cortés, profesional y CONCISA (máximo 2-3 líneas). 
+    const sysPrompt = `Eres el asistente de Novolt, un sistema de gestión de proyectos solares y certificaciones eléctricas.
+Responde de forma cortés, profesional y CONCISA (máximo 2-3 líneas).
 Datos actuales del sistema: ${contexto || 'sin datos'}`;
 
     try {
-        // ⚡ CAMBIO: El endpoint ya no lleva la clave en la URL.
-        // Se envía en el header 'x-goog-api-key'.
+        // ✅ NUEVA API: /v1beta/interactions con el modelo gemini-3.8-flash
         const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent`,
+            `https://generativelanguage.googleapis.com/v1beta/interactions`,
             {
                 method: 'POST',
-                headers: { 
+                headers: {
                     'Content-Type': 'application/json',
-                    'x-goog-api-key': API_KEY  // ✅ Autenticación correcta para claves AQ.
+                    'x-goog-api-key': API_KEY
                 },
                 body: JSON.stringify({
-                    contents: [{ parts: [{ text: question }] }],
-                    systemInstruction: { parts: [{ text: sysPrompt }] }
+                    model: 'gemini-3.8-flash',
+                    input: question,
+                    system_instruction: sysPrompt
                 })
             }
         );
@@ -39,12 +39,31 @@ Datos actuales del sistema: ${contexto || 'sin datos'}`;
 
         if (!response.ok) {
             console.error('Gemini API error:', data);
-            return res.status(response.status).json({ 
-                error: data.error?.message || 'Error de Gemini' 
+            return res.status(response.status).json({
+                error: data.error?.message || 'Error de Gemini'
             });
         }
 
-        const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No pude procesar la respuesta.';
+        // ✅ Nueva estructura de respuesta: buscar el texto en steps[].content[].text
+        let aiText = 'No pude procesar la respuesta.';
+        if (Array.isArray(data.steps)) {
+            for (const step of data.steps) {
+                if (step.type === 'model_output' && Array.isArray(step.content)) {
+                    for (const block of step.content) {
+                        if (block.type === 'text' && block.text) {
+                            aiText = block.text;
+                            break;
+                        }
+                    }
+                }
+                if (aiText !== 'No pude procesar la respuesta.') break;
+            }
+        }
+        // Por si acaso también viene en otros formatos
+        if (aiText === 'No pude procesar la respuesta.' && data.output_text) {
+            aiText = data.output_text;
+        }
+
         return res.status(200).json({ text: aiText });
     } catch (err) {
         console.error('Proxy error:', err);
