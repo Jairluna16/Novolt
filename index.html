@@ -12,6 +12,7 @@
     <script async defer src="https://apis.google.com/js/api.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://tkwbjgklfanfowvyhmuq.supabase.co">
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -134,76 +135,34 @@
         .chat-list-btn:hover { background: var(--bg-hover); }
         .chat-list-btn.active { background: var(--bg-surface); border-color: var(--border-hairline); box-shadow: var(--shadow-xs); }
 
-        /* ============================================
-           FASE STEPPER
-        ============================================ */
-        .fase-step {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 12px 14px;
-            border-radius: 10px;
-            border: 1px solid var(--border-hairline);
-            background: var(--bg-surface);
-            transition: all 0.15s ease;
-            margin-bottom: 8px;
-        }
+        .fase-step { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-hairline); background: var(--bg-surface); transition: all 0.15s ease; margin-bottom: 8px; }
         .fase-step.done { background: rgba(16, 185, 129, 0.06); border-color: rgba(16, 185, 129, 0.15); }
         .fase-step.active { background: rgba(59, 130, 246, 0.06); border-color: rgba(59, 130, 246, 0.2); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.05); }
         .fase-step.pending { opacity: 0.55; }
-        .fase-dot {
-            width: 28px; height: 28px;
-            border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 12px;
-            flex-shrink: 0;
-            border: 2px solid;
-        }
+        .fase-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; border: 2px solid; }
         .fase-step.done .fase-dot { background: var(--dot-conforme); color: white; border-color: var(--dot-conforme); }
         .fase-step.active .fase-dot { background: white; color: var(--dot-completo); border-color: var(--dot-completo); }
         .fase-step.pending .fase-dot { background: white; color: var(--text-tertiary); border-color: var(--border-strong); }
 
-        /* ============================================
-           EVIDENCIA CARD
-        ============================================ */
-        .evidencia-card {
-            position: relative;
-            border-radius: 10px;
-            overflow: hidden;
-            border: 1px solid var(--border-hairline);
-            background: var(--bg-surface);
-            transition: all 0.15s ease;
-            cursor: pointer;
-        }
+        .evidencia-card { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--border-hairline); background: var(--bg-surface); transition: all 0.15s ease; cursor: pointer; }
         .evidencia-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); }
-        .evidencia-thumb {
-            width: 100%;
-            height: 100px;
-            object-fit: cover;
-            display: block;
-            background: var(--bg-panel);
-        }
-        .evidencia-file-icon {
-            width: 100%;
-            height: 100px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: var(--bg-panel);
-            color: var(--text-secondary);
-        }
+        .evidencia-thumb { width: 100%; height: 100px; object-fit: cover; display: block; background: var(--bg-panel); }
+        .evidencia-file-icon { width: 100%; height: 100px; display: flex; align-items: center; justify-content: center; background: var(--bg-panel); color: var(--text-secondary); }
 
-        /* ============================================
-           GRID DE DOCUMENTOS EN 2 COLUMNAS
-        ============================================ */
-        .docs-grid-2col {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
+        /* Skeleton para loading */
+        .skeleton {
+            background: linear-gradient(90deg, var(--bg-panel) 0%, var(--bg-hover) 50%, var(--bg-panel) 100%);
+            background-size: 200% 100%;
+            animation: skeleton 1.4s ease-in-out infinite;
+            border-radius: 6px;
         }
-        @media (max-width: 900px) {
-            .docs-grid-2col { grid-template-columns: 1fr; }
+        @keyframes skeleton {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
         }
+        .skeleton-row { height: 12px; margin-bottom: 8px; }
+        .skeleton-line-60 { width: 60%; }
+        .skeleton-line-40 { width: 40%; }
     </style>
 </head>
 <body class="h-screen w-full flex">
@@ -276,13 +235,22 @@
                 </div>
                 <div class="relative">
                     <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[13px]" style="color: var(--text-tertiary);"></i>
-                    <input type="text" id="searchInput" oninput="renderProjectList()" placeholder="Buscar..." class="input" style="padding: 7px 10px 7px 32px; font-size: 12px; background: var(--bg-surface);">
+                    <input type="text" id="searchInput" oninput="debouncedSearch()" placeholder="Buscar..." class="input" style="padding: 7px 10px 7px 32px; font-size: 12px; background: var(--bg-surface);">
                 </div>
             </div>
             <div class="px-3 pb-2">
                 <p class="text-[10px] font-medium uppercase tracking-[0.08em] px-2 mb-1.5" style="color: var(--text-tertiary);">Proyectos</p>
             </div>
-            <div class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5" id="inboxList"></div>
+            <div class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5" id="inboxList">
+                <!-- Skeleton loader inicial -->
+                <div class="px-3 py-2">
+                    <div class="skeleton skeleton-row skeleton-line-60"></div>
+                    <div class="skeleton skeleton-row skeleton-line-40"></div>
+                    <div class="skeleton skeleton-row skeleton-line-60"></div>
+                    <div class="skeleton skeleton-row skeleton-line-40"></div>
+                    <div class="skeleton skeleton-row skeleton-line-60"></div>
+                </div>
+            </div>
         </aside>
 
         <main class="flex-1 h-full overflow-y-auto relative" style="background: var(--bg-app);" id="workspace"></main>
@@ -353,14 +321,24 @@
             { id: 17, nombre: "Plan de mantenimiento", responsable: "admin" }
         ];
 
-        // Fases para proyectos de Diseño / Trámite Adicional
         const FASES_DISENO = [
-            { key: 'fase_diseno',   label: 'Diseño en proceso',        icon: 'ph-pencil-ruler' },
-            { key: 'fase_radicado', label: 'Radicado',                 icon: 'ph-file-text' },
-            { key: 'fase_conforme', label: 'Conforme (carta)',         icon: 'ph-seal-check' },
-            { key: 'fase_medidor',  label: 'Medidor comprado',         icon: 'ph-package' },
-            { key: 'fase_listo',    label: 'Listo',                    icon: 'ph-check-circle' }
+            { key: 'fase_diseno',   label: 'Diseño en proceso',  icon: 'ph-pencil-ruler' },
+            { key: 'fase_radicado', label: 'Radicado',           icon: 'ph-file-text' },
+            { key: 'fase_conforme', label: 'Conforme (carta)',   icon: 'ph-seal-check' },
+            { key: 'fase_medidor',  label: 'Medidor comprado',   icon: 'ph-package' },
+            { key: 'fase_listo',    label: 'Listo',              icon: 'ph-check-circle' }
         ];
+
+        // ============================================
+        // CACHÉ
+        // ============================================
+        const cache = {
+            proyectos: null,
+            proyectosTimestamp: 0,
+            TTL: 5000, // 5s
+            usuario: null,
+            usuarioTimestamp: 0
+        };
 
         let currentUser = null;
         let currentUserEmail = null;
@@ -376,6 +354,19 @@
         let evidenciasPorIncidencia = {};
         let activeIncidenciaId = null;
         let bitacoraProjectId = null;
+
+        // ============================================
+        // UTILS DE RENDIMIENTO
+        // ============================================
+        function debounce(fn, ms = 250) {
+            let t;
+            return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+        }
+
+        const debouncedSearch = debounce(() => renderProjectList(), 200);
+
+        // Precarga de datos frecuentes
+        let preloadPromise = null;
 
         // ============================================
         // AUTH
@@ -412,6 +403,8 @@
 
         async function hacerLogout() {
             await db.auth.signOut();
+            cache.proyectos = null;
+            cache.usuario = null;
             currentUser = null; currentUserEmail = null; currentUserId = null; currentUserName = null;
             currentUserConfig = null; activeProjectId = null; activeIncidenciaId = null; bitacoraProjectId = null; proyectos = [];
             document.body.style.backgroundImage = '';
@@ -429,6 +422,9 @@
         async function iniciarAppConSesion(user) {
             currentUserId = user.id;
             currentUserEmail = user.email;
+
+            // Precalentar Drive token en paralelo con el perfil
+            initGoogleDrive();
 
             const { data: perfil, error } = await db.from('perfiles').select('rol, nombre, config_visual').eq('id', user.id).maybeSingle();
             if (error || !perfil) {
@@ -451,8 +447,13 @@
 
             aplicarWhiteLabel();
             renderNav();
-            await cargarProyectos();
-            await cargarBiblioteca();
+
+            // Cargar proyectos y biblioteca en paralelo
+            await Promise.all([
+                cargarProyectos(),
+                cargarBiblioteca()
+            ]);
+
             setView('inbox');
         }
 
@@ -560,19 +561,75 @@
         function closeModal() { document.getElementById('modalRoot').innerHTML = ''; activeIncidenciaId = null; }
 
         // ============================================
-        // CARGA
+        // CARGA OPTIMIZADA
         // ============================================
-        async function cargarProyectos() {
-            const { data: proys, error: errP } = await db.from('proyectos').select('*').order('created_at', { ascending: false });
-            if (errP) { console.error(errP); showToast('Error al cargar', 'error'); return; }
+        async function cargarProyectos(forzar = false) {
+            const ahora = Date.now();
+            if (!forzar && cache.proyectos && (ahora - cache.proyectosTimestamp) < cache.TTL) {
+                // Usar caché
+                return;
+            }
 
-            const { data: docs } = await db.from('documentos').select('*');
-            const { data: chats } = await db.from('chat').select('*').order('created_at', { ascending: true });
-            const { data: incs } = await db.from('incidencias').select('*').order('created_at', { ascending: false });
-            const { data: evs } = await db.from('evidencias').select('*').order('created_at', { ascending: false });
+            // ⚡ TODAS LAS QUERIES EN PARALELO
+            const [proysRes, docsRes, chatsRes, incsRes, evsRes] = await Promise.all([
+                db.from('proyectos').select('*').order('created_at', { ascending: false }),
+                db.from('documentos').select('*'),
+                db.from('chat').select('*').order('created_at', { ascending: true }),
+                db.from('incidencias').select('*').order('created_at', { ascending: false }),
+                db.from('evidencias').select('*').order('created_at', { ascending: false })
+            ]);
 
-            proyectos = (proys || []).map(p => {
-                const projectChats = (chats || []).filter(c => c.proyecto_id === p.id);
+            if (proysRes.error) {
+                console.error('Error cargando proyectos:', proysRes.error);
+                showToast('Error al cargar', 'error');
+                return;
+            }
+
+            const proys = proysRes.data || [];
+            const docs = docsRes.data || [];
+            const chats = chatsRes.data || [];
+            const incs = incsRes.data || [];
+            const evs = evsRes.data || [];
+
+            // Indexar en Map para acceso O(1)
+            const docsMap = new Map();
+            docs.forEach(d => {
+                if (!docsMap.has(d.proyecto_id)) docsMap.set(d.proyecto_id, []);
+                docsMap.get(d.proyecto_id).push(d);
+            });
+            const chatsMap = new Map();
+            chats.forEach(c => {
+                if (!chatsMap.has(c.proyecto_id)) chatsMap.set(c.proyecto_id, []);
+                chatsMap.get(c.proyecto_id).push(c);
+            });
+            const incsMap = new Map();
+            incs.forEach(i => {
+                if (!incsMap.has(i.proyecto_id)) incsMap.set(i.proyecto_id, []);
+                incsMap.get(i.proyecto_id).push(i);
+            });
+            const evsPorProyectoMap = new Map();
+            const evsPorIncidenciaMap = new Map();
+            evs.forEach(e => {
+                if (e.proyecto_id) {
+                    if (!evsPorProyectoMap.has(e.proyecto_id)) evsPorProyectoMap.set(e.proyecto_id, []);
+                    evsPorProyectoMap.get(e.proyecto_id).push(e);
+                }
+                if (e.incidencia_id) {
+                    if (!evsPorIncidenciaMap.has(e.incidencia_id)) evsPorIncidenciaMap.set(e.incidencia_id, []);
+                    evsPorIncidenciaMap.get(e.incidencia_id).push(e);
+                }
+            });
+
+            const evsPorChatMap = new Map();
+            evs.forEach(e => {
+                if (e.chat_id) {
+                    if (!evsPorChatMap.has(e.chat_id)) evsPorChatMap.set(e.chat_id, []);
+                    evsPorChatMap.get(e.chat_id).push(e);
+                }
+            });
+
+            proyectos = proys.map(p => {
+                const projectChats = chatsMap.get(p.id) || [];
                 const unread = projectChats.filter(c => {
                     if (c.sender === currentUser) return false;
                     if (c.sender === 'sistema') return false;
@@ -593,33 +650,29 @@
                     drive_folder_id: p.drive_folder_id || null,
                     faseActual: p.fase_actual || 'fase_diseno',
                     fasesCompletadas: p.fases_completadas || [],
-                    documentos: (docs || []).filter(d => d.proyecto_id === p.id)
+                    documentos: (docsMap.get(p.id) || [])
                         .sort((a, b) => a.doc_catalogo_id - b.doc_catalogo_id)
                         .map(d => ({ id: d.doc_catalogo_id, _dbId: d.id, nombre: d.nombre, responsable: d.responsable, estado: d.estado, comentario: d.comentario || '' })),
-                    chat: projectChats.map(c => ({ _dbId: c.id, sender: c.sender, text: c.text, date: c.date, leido_por: c.leido_por || [], evidencias: (evs || []).filter(e => e.chat_id === c.id) })),
+                    chat: projectChats.map(c => ({
+                        _dbId: c.id, sender: c.sender, text: c.text, date: c.date,
+                        leido_por: c.leido_por || [],
+                        evidencias: evsPorChatMap.get(c.id) || []
+                    })),
                     mensajesNoLeidos: unread
                 };
             });
 
             incidenciasPorProyecto = {};
-            (incs || []).forEach(i => {
-                if (!incidenciasPorProyecto[i.proyecto_id]) incidenciasPorProyecto[i.proyecto_id] = [];
-                incidenciasPorProyecto[i.proyecto_id].push(i);
-            });
+            incsMap.forEach((arr, pid) => { incidenciasPorProyecto[pid] = arr; });
 
-            // Evidencias agrupadas
             evidenciasPorProyecto = {};
+            evsPorProyectoMap.forEach((arr, pid) => { evidenciasPorProyecto[pid] = arr; });
+
             evidenciasPorIncidencia = {};
-            (evs || []).forEach(e => {
-                if (e.proyecto_id) {
-                    if (!evidenciasPorProyecto[e.proyecto_id]) evidenciasPorProyecto[e.proyecto_id] = [];
-                    evidenciasPorProyecto[e.proyecto_id].push(e);
-                }
-                if (e.incidencia_id) {
-                    if (!evidenciasPorIncidencia[e.incidencia_id]) evidenciasPorIncidencia[e.incidencia_id] = [];
-                    evidenciasPorIncidencia[e.incidencia_id].push(e);
-                }
-            });
+            evsPorIncidenciaMap.forEach((arr, iid) => { evidenciasPorIncidencia[iid] = arr; });
+
+            cache.proyectos = proyectos;
+            cache.proyectosTimestamp = Date.now();
         }
 
         async function cargarBiblioteca() {
@@ -636,14 +689,12 @@
         function statusLabel(e) { return { 'Pendiente': 'Pendiente', 'Completo': 'Completo', 'Inscrito': 'Inscrito', 'Conforme': 'Conforme' }[e] || e; }
         function statusDotClass(e) { return { 'Pendiente': 'pendiente', 'Completo': 'completo', 'Inscrito': 'inscrito', 'Conforme': 'conforme' }[e] || 'pendiente'; }
 
-        // Determinar el tipo de flujo del proyecto
         function tipoFlujo(p) {
             const srv = p.servicios.map(s => s.toLowerCase()).join(' ');
             if (srv.includes('diseño') || srv.includes('diseno')) return 'diseno';
             if (srv.includes('adicional')) return 'adicional';
             return 'inscripcion';
         }
-
         function esFlujoConFases(p) {
             const t = tipoFlujo(p);
             return t === 'diseno' || t === 'adicional';
@@ -668,9 +719,6 @@
             }, 2600);
         }
 
-        // ============================================
-        // Badges
-        // ============================================
         function totalNoLeidos() {
             return proyectos.reduce((s, p) => s + (p.mensajesNoLeidos || 0), 0);
         }
@@ -717,8 +765,10 @@
 
         async function setView(view) {
             viewMode = view;
-            if (view === 'inbox') await cargarProyectos();
-            if (view === 'bitacora' || view === 'incidencias') await cargarProyectos();
+            // Solo recargar datos si es necesario
+            if (view === 'inbox' || view === 'bitacora' || view === 'incidencias') {
+                await cargarProyectos();
+            }
             if (view === 'biblioteca') await cargarBiblioteca();
             renderNav();
             renderProjectList();
@@ -745,7 +795,6 @@
         // ============================================
         function renderProjectList() {
             const list = document.getElementById('inboxList');
-            list.innerHTML = '';
             const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
             let visibles = proyectos.filter(p => currentUser === 'admin' || p.cliente === currentUser);
             if (q) visibles = visibles.filter(p => p.nombreProyecto.toLowerCase().includes(q) || p.cliente.toLowerCase().includes(q));
@@ -753,16 +802,18 @@
             if (visibles.length === 0) {
                 list.innerHTML = `<div class="empty-state">
                     <i class="ph ph-folder-dashed text-[24px] opacity-40"></i>
-                    <p class="text-[11px]">No hay proyectos</p>
+                    <p class="text-[11px]">${q ? 'Sin resultados' : 'No hay proyectos'}</p>
                 </div>`;
                 return;
             }
 
+            // Construir todo en un string y hacer un solo innerHTML
+            let html = '';
             visibles.forEach(p => {
                 const isActive = p.id === activeProjectId && viewMode === 'inbox';
                 const incsAbiertas = (incidenciasPorProyecto[p.id] || []).filter(i => i.estado === 'abierta' || i.estado === 'en_proceso').length;
 
-                list.innerHTML += `
+                html += `
                     <button onclick="seleccionarProyecto(${p.id})"
                             class="list-item w-full text-left ${isActive ? 'active' : ''}">
                         <span class="status-dot ${statusDotClass(p.estadoGeneral)}"></span>
@@ -772,10 +823,11 @@
                     </button>
                 `;
             });
+            list.innerHTML = html;
         }
 
         // ============================================
-        // BITÁCORA con evidencias
+        // BITÁCORA con OPTIMISTIC UI
         // ============================================
         function seleccionarChatBitacora(id) {
             bitacoraProjectId = id;
@@ -804,24 +856,7 @@
                 bitacoraProjectId = p.id;
             }
 
-            const chatHtml = (p.chat || []).map(msg => {
-                const isMe = msg.sender === currentUser;
-                const isSystem = msg.sender === 'sistema';
-                if (isSystem) return `<div class="flex justify-center my-2"><span class="chat-bubble-system">${msg.text}</span></div>`;
-
-                const evsHtml = (msg.evidencias || []).length > 0 ? `
-                    <div class="grid grid-cols-2 gap-1.5 mt-2 max-w-[240px]">
-                        ${(msg.evidencias || []).map(e => renderEvidenciaMini(e)).join('')}
-                    </div>
-                ` : '';
-
-                return `
-                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-3 w-full">
-                    <span class="text-[10px] mb-1 px-1 font-medium" style="color: var(--text-tertiary);">${msg.sender === 'admin' ? 'Admin' : 'Cliente'} · ${msg.date}</span>
-                    ${msg.text ? `<div class="${isMe ? 'chat-bubble-me' : 'chat-bubble-other'} px-3.5 py-2 text-[12.5px] max-w-[70%] leading-relaxed">${msg.text}</div>` : ''}
-                    ${evsHtml}
-                </div>`;
-            }).join('');
+            const chatHtml = (p.chat || []).map(msg => renderChatMessage(msg)).join('');
 
             workspace.innerHTML = `
             <div class="h-full flex">
@@ -879,16 +914,36 @@
             setTimeout(() => {
                 const box = document.getElementById('bitacoraChatBox');
                 if (box) box.scrollTop = box.scrollHeight;
-            }, 50);
+            }, 20);
 
             marcarMensajesLeidos(p.id);
+        }
+
+        // Función para renderizar mensajes individuales (reutilizable)
+        function renderChatMessage(msg) {
+            const isMe = msg.sender === currentUser;
+            const isSystem = msg.sender === 'sistema';
+            if (isSystem) return `<div class="flex justify-center my-2"><span class="chat-bubble-system">${msg.text}</span></div>`;
+
+            const evsHtml = (msg.evidencias || []).length > 0 ? `
+                <div class="grid grid-cols-2 gap-1.5 mt-2 max-w-[240px]">
+                    ${(msg.evidencias || []).map(e => renderEvidenciaMini(e)).join('')}
+                </div>
+            ` : '';
+
+            return `
+            <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-3 w-full">
+                <span class="text-[10px] mb-1 px-1 font-medium" style="color: var(--text-tertiary);">${msg.sender === 'admin' ? 'Admin' : 'Cliente'} · ${msg.date}</span>
+                ${msg.text ? `<div class="${isMe ? 'chat-bubble-me' : 'chat-bubble-other'} px-3.5 py-2 text-[12.5px] max-w-[70%] leading-relaxed">${msg.text}</div>` : ''}
+                ${evsHtml}
+            </div>`;
         }
 
         function renderEvidenciaMini(e) {
             const isImg = (e.mime_type || '').startsWith('image/');
             if (isImg) {
                 return `<a href="${e.drive_url}" target="_blank" class="evidencia-card block" style="height: 80px;">
-                    <img src="${e.drive_url}" class="evidencia-thumb" style="height: 80px;" alt="${e.nombre}" onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\\'evidencia-file-icon\\' style=\\'height:80px;\\'><i class=\\'ph ph-image text-[20px]\\'></i></div>'">
+                    <img src="${e.drive_url}" class="evidencia-thumb" style="height: 80px;" alt="${e.nombre}" loading="lazy" onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\\'evidencia-file-icon\\' style=\\'height:80px;\\'><i class=\\'ph ph-image text-[20px]\\'></i></div>'">
                 </a>`;
             }
             return `<a href="${e.drive_url}" target="_blank" class="evidencia-card flex items-center justify-center" style="height: 80px; padding: 8px;">
@@ -899,7 +954,6 @@
             </a>`;
         }
 
-        // Buffer de evidencias pendientes de enviar (por proyecto)
         let evidenciasPendientes = {};
 
         async function seleccionarEvidenciaBitacora(pId) {
@@ -911,33 +965,30 @@
                 input.multiple = true;
                 input.onchange = async () => {
                     if (!evidenciasPendientes[pId]) evidenciasPendientes[pId] = [];
-                    for (const file of input.files) {
-                        showToast(`Subiendo ${file.name}...`);
+                    showToast(`Subiendo ${input.files.length} archivo(s)...`);
+                    // Subir en paralelo
+                    const promesas = Array.from(input.files).map(async (file) => {
                         try {
-                            const p = proyectos.find(proj => proj.id === pId);
                             const folderId = await obtenerOCrearCarpetaProyecto(pId);
                             const baseName = `EVID_${Date.now()}_${sanitizarNombreArchivo(file.name).substring(0, 40)}`;
                             const result = await subirArchivoADrive(folderId, file, baseName);
-                            // Hacer público el archivo
                             await gapi.client.drive.permissions.create({
                                 fileId: result.id,
                                 resource: { role: 'reader', type: 'anyone' }
                             });
-                            // Obtener link público directo
                             const viewUrl = `https://drive.google.com/uc?id=${result.id}`;
-                            const linkUrl = result.webViewLink || `https://drive.google.com/file/d/${result.id}/view`;
-
-                            evidenciasPendientes[pId].push({
+                            return {
                                 drive_file_id: result.id,
                                 drive_url: viewUrl,
-                                link_url: linkUrl,
                                 nombre: file.name,
                                 mime_type: file.type
-                            });
-                        } catch (e) { console.error(e); showToast('Error al subir', 'error'); }
-                    }
+                            };
+                        } catch (e) { console.error(e); return null; }
+                    });
+                    const resultados = await Promise.all(promesas);
+                    evidenciasPendientes[pId].push(...resultados.filter(Boolean));
                     renderPreviewEvidenciasBitacora(pId);
-                    showToast(`${input.files.length} archivo(s) listos para enviar`);
+                    showToast('Listo para enviar');
                 };
                 input.click();
             } catch (e) { console.error(e); showToast('Conecta Drive primero', 'error'); }
@@ -968,43 +1019,76 @@
             }
         }
 
+        // ⚡ OPTIMISTIC UI: el mensaje aparece inmediatamente
         async function enviarMensajeBitacora(pId) {
             const input = document.getElementById('bitacoraChatInput-' + pId);
             const texto = (input?.value || '').trim();
             const evs = evidenciasPendientes[pId] || [];
-
             if (!texto && evs.length === 0) return;
 
-            // Insertar el mensaje
-            const { data: chatData, error: chatErr } = await db.from('chat').insert({
-                proyecto_id: pId, sender: currentUser,
-                text: texto || `Adjuntó ${evs.length} evidencia(s)`,
-                date: new Date().toLocaleString('es-CO'),
-                leido_por: [currentUser]
-            }).select().single();
+            const chatBox = document.getElementById('bitacoraChatBox');
+            const textoMostrar = texto || `Adjuntó ${evs.length} evidencia(s)`;
+            const ahora = new Date().toLocaleString('es-CO');
 
-            if (chatErr) { console.error(chatErr); return showToast('Error al enviar', 'error'); }
-
-            // Insertar evidencias ligadas al chat
-            if (evs.length > 0) {
-                const evInserts = evs.map(e => ({
-                    proyecto_id: pId,
-                    chat_id: chatData.id,
-                    tipo: 'bitacora',
-                    nombre: e.nombre,
-                    drive_file_id: e.drive_file_id,
+            // Crear el elemento optimista
+            const tempId = 'temp-' + Date.now();
+            const msgOptimista = {
+                _dbId: tempId,
+                sender: currentUser,
+                text: textoMostrar,
+                date: ahora,
+                evidencias: evs.map(e => ({
                     drive_url: e.drive_url,
                     mime_type: e.mime_type,
-                    subido_por: currentUser
-                }));
-                await db.from('evidencias').insert(evInserts);
-                delete evidenciasPendientes[pId];
-            }
+                    nombre: e.nombre
+                }))
+            };
 
+            if (chatBox) {
+                chatBox.insertAdjacentHTML('beforeend', renderChatMessage(msgOptimista));
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
             if (input) input.value = '';
-            await cargarProyectos();
-            renderNav();
-            renderBitacoraView();
+            delete evidenciasPendientes[pId];
+            renderPreviewEvidenciasBitacora(pId);
+
+            // Guardar en background
+            (async () => {
+                const { data: chatData, error: chatErr } = await db.from('chat').insert({
+                    proyecto_id: pId, sender: currentUser,
+                    text: textoMostrar,
+                    date: ahora,
+                    leido_por: [currentUser]
+                }).select().single();
+
+                if (chatErr) {
+                    showToast('Error al enviar', 'error');
+                    // Remover el mensaje optimista
+                    const el = chatBox?.querySelector(`[data-temp-id="${tempId}"]`);
+                    if (el) el.remove();
+                    return;
+                }
+
+                if (evs.length > 0) {
+                    const evInserts = evs.map(e => ({
+                        proyecto_id: pId,
+                        chat_id: chatData.id,
+                        tipo: 'bitacora',
+                        nombre: e.nombre,
+                        drive_file_id: e.drive_file_id,
+                        drive_url: e.drive_url,
+                        mime_type: e.mime_type,
+                        subido_por: currentUser
+                    }));
+                    await db.from('evidencias').insert(evInserts);
+                }
+
+                // Invalidar caché e ir a buscar en el server
+                cache.proyectos = null;
+                await cargarProyectos(true);
+                renderNav();
+                renderBitacoraView();
+            })();
         }
 
         function seleccionarProyectoYVolver(id) {
@@ -1018,18 +1102,21 @@
         async function marcarMensajesLeidos(pId) {
             const p = proyectos.find(x => x.id === pId);
             if (!p) return;
-            let hayCambios = false;
+            const updates = [];
             for (const msg of p.chat) {
                 if (msg.sender === currentUser || msg.sender === 'sistema') continue;
                 const leidoPor = msg.leido_por || [];
                 if (!leidoPor.includes(currentUser)) {
                     leidoPor.push(currentUser);
-                    await db.from('chat').update({ leido_por: leidoPor }).eq('id', msg._dbId);
-                    hayCambios = true;
+                    updates.push(db.from('chat').update({ leido_por: leidoPor }).eq('id', msg._dbId));
+                    msg.leido_por = leidoPor;
                 }
             }
-            if (hayCambios) {
-                await cargarProyectos();
+            if (updates.length > 0) {
+                await Promise.all(updates);
+                cache.proyectos = null;
+                // Actualizar solo el badge, sin recargar todo
+                p.mensajesNoLeidos = 0;
                 renderNav();
                 renderProjectList();
             }
@@ -1240,7 +1327,7 @@
         }
 
         // ============================================
-        // WORKSPACE de proyecto (con soporte para flujo por fases)
+        // WORKSPACE
         // ============================================
         function renderWorkspace() {
             const workspace = document.getElementById('workspace');
@@ -1326,9 +1413,7 @@
                 ` : `
 
                 ${conFases ? `
-                <!-- ============ FLUJO CON FASES (Diseño / Trámite Adicional) ============ -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-                    <!-- Columna izquierda: fases -->
                     <div>
                         <div class="flex justify-between items-center mb-3">
                             <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em]" style="color: var(--text-tertiary);">Fases del proyecto</h3>
@@ -1370,7 +1455,6 @@
                         </div>
                     </div>
 
-                    <!-- Columna derecha: evidencias del proyecto -->
                     <div>
                         <div class="flex justify-between items-center mb-3">
                             <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em]" style="color: var(--text-tertiary);">Evidencias</h3>
@@ -1406,7 +1490,6 @@
                 ` : ''}
                 ` : `
 
-                <!-- ============ FLUJO INSCRIPCIÓN (documental normal) ============ -->
                 <div class="surface-elevated p-4 mb-6">
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-[11.5px] font-medium" style="color: var(--text-secondary);">Progreso documental</span>
@@ -1545,9 +1628,6 @@
             `;
         }
 
-        // ============================================
-        // EVIDENCIAS DEL PROYECTO
-        // ============================================
         function renderEvidenciasGrid(pId) {
             const evs = evidenciasPorProyecto[pId] || [];
             if (evs.length === 0) {
@@ -1559,7 +1639,7 @@
                     const isImg = (e.mime_type || '').startsWith('image/');
                     return `<div class="evidencia-card" onclick="window.open('${e.drive_url}', '_blank')">
                         ${isImg
-                            ? `<img src="${e.drive_url}" class="evidencia-thumb" alt="${e.nombre}" onerror="this.parentElement.innerHTML='<div class=\\'evidencia-file-icon\\'><i class=\\'ph ph-image text-[22px]\\'></i></div>'">`
+                            ? `<img src="${e.drive_url}" class="evidencia-thumb" alt="${e.nombre}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'evidencia-file-icon\\'><i class=\\'ph ph-image text-[22px]\\'></i></div>'">`
                             : `<div class="evidencia-file-icon"><i class="ph ph-file-text text-[22px]"></i></div>`}
                         <div class="p-2">
                             <p class="text-[10px] font-medium truncate" style="color: var(--text-primary);">${e.nombre}</p>
@@ -1579,32 +1659,32 @@
                 input.accept = 'image/*,.pdf,.doc,.docx,.xls,.xlsx';
                 input.multiple = true;
                 input.onchange = async () => {
-                    const p = proyectos.find(proj => proj.id === pId);
                     showToast(`Subiendo ${input.files.length} archivo(s)...`);
                     try {
                         const folderId = await obtenerOCrearCarpetaProyecto(pId);
-                        for (const file of input.files) {
+                        // Subir todas en paralelo
+                        const promesas = Array.from(input.files).map(async (file) => {
                             const baseName = `EVID_${Date.now()}_${sanitizarNombreArchivo(file.name).substring(0, 40)}`;
                             const result = await subirArchivoADrive(folderId, file, baseName);
-
                             await gapi.client.drive.permissions.create({
                                 fileId: result.id,
                                 resource: { role: 'reader', type: 'anyone' }
                             });
-                            const viewUrl = `https://drive.google.com/uc?id=${result.id}`;
-
-                            await db.from('evidencias').insert({
+                            return {
                                 proyecto_id: pId,
                                 tipo: 'general',
                                 nombre: file.name,
                                 drive_file_id: result.id,
-                                drive_url: viewUrl,
+                                drive_url: `https://drive.google.com/uc?id=${result.id}`,
                                 mime_type: file.type,
                                 subido_por: currentUser
-                            });
-                        }
+                            };
+                        });
+                        const inserts = (await Promise.all(promesas)).filter(Boolean);
+                        await db.from('evidencias').insert(inserts);
                         await agregarMensaje(pId, `${currentUser === 'admin' ? 'Admin' : 'Cliente'} subió ${input.files.length} evidencia(s)`, 'sistema');
-                        await cargarProyectos();
+                        cache.proyectos = null;
+                        await cargarProyectos(true);
                         renderNav();
                         renderWorkspace();
                         showToast('Evidencias subidas');
@@ -1632,7 +1712,8 @@
             const faseLabel = FASES_DISENO.find(f => f.key === nuevaFase)?.label || nuevaFase;
             await agregarMensaje(pId, `Fase avanzada a: ${faseLabel}`, 'sistema');
             showToast(`Fase: ${faseLabel}`);
-            await cargarProyectos();
+            cache.proyectos = null;
+            await cargarProyectos(true);
             renderWorkspace();
         }
 
@@ -1653,7 +1734,8 @@
             const faseLabel = FASES_DISENO.find(f => f.key === faseAnterior)?.label || faseAnterior;
             await agregarMensaje(pId, `Fase retrocedida a: ${faseLabel}`, 'sistema');
             showToast(`Fase: ${faseLabel}`, 'error');
-            await cargarProyectos();
+            cache.proyectos = null;
+            await cargarProyectos(true);
             renderWorkspace();
         }
 
@@ -1722,7 +1804,8 @@
             await agregarMensaje(pId, `Nueva incidencia: "${titulo}" (${prioridad})`, 'sistema');
             closeModal();
             showToast('Incidencia creada');
-            await cargarProyectos();
+            cache.proyectos = null;
+            await cargarProyectos(true);
             renderNav(); renderProjectList();
             if (viewMode === 'incidencias') renderIncidenciasView();
             else if (viewMode === 'inbox') renderWorkspace();
@@ -1730,10 +1813,13 @@
 
         async function openIncidenciaDetail(id) {
             activeIncidenciaId = id;
-            const { data: inc } = await db.from('incidencias').select('*').eq('id', id).maybeSingle();
-            const { data: coms } = await db.from('incidencias_comentarios').select('*').eq('incidencia_id', id).order('created_at', { ascending: true });
+            const [incRes, comsRes] = await Promise.all([
+                db.from('incidencias').select('*').eq('id', id).maybeSingle(),
+                db.from('incidencias_comentarios').select('*').eq('incidencia_id', id).order('created_at', { ascending: true })
+            ]);
+            const inc = incRes.data;
+            const comentarios = comsRes.data || [];
             if (!inc) return;
-            const comentarios = coms || [];
             const prioColor = { baja: '#6366F1', media: '#3B82F6', alta: '#F97316', critica: '#DC2626' }[inc.prioridad] || '#6B7280';
             const evs = evidenciasPorIncidencia[id] || [];
 
@@ -1755,7 +1841,6 @@
 
                     <p class="text-[12px] mb-4 p-3 rounded-lg" style="background: var(--bg-panel); color: var(--text-primary);">${inc.descripcion || 'Sin descripción'}</p>
 
-                    <!-- Evidencias -->
                     <div class="mb-4">
                         <div class="flex items-center justify-between mb-2">
                             <h3 class="text-[11px] font-medium uppercase tracking-[0.06em]" style="color: var(--text-tertiary);">Evidencias (${evs.length})</h3>
@@ -1769,7 +1854,7 @@
                                 const isImg = (e.mime_type || '').startsWith('image/');
                                 return `<div class="evidencia-card" onclick="window.open('${e.drive_url}', '_blank')" style="position: relative;">
                                     ${isImg
-                                        ? `<img src="${e.drive_url}" class="evidencia-thumb" style="height: 70px;" onerror="this.parentElement.innerHTML='<div class=\\'evidencia-file-icon\\' style=\\'height:70px;\\'><i class=\\'ph ph-image text-[18px]\\'></i></div>'">`
+                                        ? `<img src="${e.drive_url}" class="evidencia-thumb" style="height: 70px;" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'evidencia-file-icon\\' style=\\'height:70px;\\'><i class=\\'ph ph-image text-[18px]\\'></i></div>'">`
                                         : `<div class="evidencia-file-icon" style="height: 70px;"><i class="ph ph-file-text text-[18px]"></i></div>`}
                                     <button onclick="event.stopPropagation(); eliminarEvidencia(${e.id}, ${inc.id})" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center" style="background: #DC2626; color: white; border: 2px solid var(--bg-surface);">
                                         <i class="ph ph-x text-[10px]"></i>
@@ -1829,27 +1914,28 @@
                     showToast(`Subiendo ${input.files.length} archivo(s)...`);
                     try {
                         const folderId = await obtenerOCrearCarpetaProyecto(pId);
-                        for (const file of input.files) {
+                        const promesas = Array.from(input.files).map(async (file) => {
                             const baseName = `INC_${incId}_${Date.now()}_${sanitizarNombreArchivo(file.name).substring(0, 40)}`;
                             const result = await subirArchivoADrive(folderId, file, baseName);
                             await gapi.client.drive.permissions.create({
                                 fileId: result.id,
                                 resource: { role: 'reader', type: 'anyone' }
                             });
-                            const viewUrl = `https://drive.google.com/uc?id=${result.id}`;
-
-                            await db.from('evidencias').insert({
+                            return {
                                 proyecto_id: pId,
                                 incidencia_id: incId,
                                 tipo: 'incidencia',
                                 nombre: file.name,
                                 drive_file_id: result.id,
-                                drive_url: viewUrl,
+                                drive_url: `https://drive.google.com/uc?id=${result.id}`,
                                 mime_type: file.type,
                                 subido_por: currentUser
-                            });
-                        }
-                        await cargarProyectos();
+                            };
+                        });
+                        const inserts = (await Promise.all(promesas)).filter(Boolean);
+                        await db.from('evidencias').insert(inserts);
+                        cache.proyectos = null;
+                        await cargarProyectos(true);
                         await openIncidenciaDetail(incId);
                         renderIncidenciasView();
                         showToast('Evidencias agregadas');
@@ -1862,7 +1948,8 @@
         async function eliminarEvidencia(evId, incId) {
             if (!confirm('¿Eliminar esta evidencia?')) return;
             await db.from('evidencias').delete().eq('id', evId);
-            await cargarProyectos();
+            cache.proyectos = null;
+            await cargarProyectos(true);
             await openIncidenciaDetail(incId);
             showToast('Evidencia eliminada');
         }
@@ -1880,7 +1967,8 @@
             const { error } = await db.from('incidencias').update({ estado, updated_at: new Date().toISOString() }).eq('id', incId);
             if (error) return showToast('Error', 'error');
             showToast('Estado actualizado');
-            await cargarProyectos();
+            cache.proyectos = null;
+            await cargarProyectos(true);
             renderNav(); renderProjectList();
             if (viewMode === 'incidencias') renderIncidenciasView();
             else if (viewMode === 'inbox') renderWorkspace();
@@ -2007,7 +2095,6 @@
             });
             if (errP) { console.error(errP); return showToast('Error al crear', 'error'); }
 
-            // Solo crear documentos del catálogo si es inscripción
             if (tipo === 'inscripcion') {
                 const docsInsert = catalogoDocumentos.map(d => ({
                     proyecto_id: nuevoId, doc_catalogo_id: d.id,
@@ -2023,7 +2110,8 @@
             });
 
             showToast('Proyecto creado');
-            await cargarProyectos();
+            cache.proyectos = null;
+            await cargarProyectos(true);
             setView('inbox');
             seleccionarProyecto(nuevoId);
         }
@@ -2036,7 +2124,8 @@
                 proyecto_id: pId, sender, text, date: new Date().toLocaleString('es-CO'), leido_por: [sender]
             });
             if (error) console.error('Error chat:', error);
-            await cargarProyectos();
+            cache.proyectos = null;
+            await cargarProyectos(true);
         }
 
         async function evaluarEstadoGlobal(pId) {
@@ -2056,9 +2145,11 @@
             if (error) return showToast('Error', 'error');
             await agregarMensaje(pId, `Pago ${etapa} confirmado.`, 'sistema');
             showToast(`Pago ${etapa} confirmado`);
-            await cargarProyectos();
+            cache.proyectos = null;
+            await cargarProyectos(true);
             await evaluarEstadoGlobal(pId);
-            await cargarProyectos();
+            cache.proyectos = null;
+            await cargarProyectos(true);
             renderProjectList(); renderWorkspace();
         }
 
@@ -2067,7 +2158,9 @@
             if (error) return showToast('Error', 'error');
             await agregarMensaje(pId, 'Pago inicial revertido.', 'sistema');
             showToast('Pago revertido', 'error');
-            await cargarProyectos(); renderProjectList(); renderWorkspace();
+            cache.proyectos = null;
+            await cargarProyectos(true);
+            renderProjectList(); renderWorkspace();
         }
 
         async function accionDocumento(pId, docId, accion) {
@@ -2084,9 +2177,12 @@
                 await agregarMensaje(pId, `Admin rechazó: ${d.nombre}`, 'sistema');
                 showToast('Devuelto', 'error');
             }
-            await cargarProyectos();
+            cache.proyectos = null;
+            await cargarProyectos(true);
             await evaluarEstadoGlobal(pId);
-            await cargarProyectos(); renderWorkspace();
+            cache.proyectos = null;
+            await cargarProyectos(true);
+            renderWorkspace();
         }
 
         async function asignarRadicado(pId) {
@@ -2096,7 +2192,9 @@
             if (error) return showToast('Error', 'error');
             await agregarMensaje(pId, `Radicado: ${val}`, 'sistema');
             showToast('Radicado asignado');
-            await cargarProyectos(); renderProjectList(); renderWorkspace();
+            cache.proyectos = null;
+            await cargarProyectos(true);
+            renderProjectList(); renderWorkspace();
         }
 
         async function marcarConforme(pId) {
@@ -2104,7 +2202,9 @@
             if (error) return showToast('Error', 'error');
             await agregarMensaje(pId, 'Trámite finalizado.', 'sistema');
             showToast('Proyecto cerrado');
-            await cargarProyectos(); renderProjectList(); renderWorkspace();
+            cache.proyectos = null;
+            await cargarProyectos(true);
+            renderProjectList(); renderWorkspace();
         }
 
         async function archivarProyecto(pId) {
@@ -2113,7 +2213,9 @@
             if (error) return showToast('Error', 'error');
             showToast('Archivado');
             activeProjectId = null;
-            await cargarProyectos(); setView('inbox');
+            cache.proyectos = null;
+            await cargarProyectos(true);
+            setView('inbox');
         }
 
         async function duplicarProyecto(pId) {
@@ -2142,7 +2244,9 @@
                 date: new Date().toLocaleString('es-CO'), leido_por: ['sistema']
             });
             showToast('Duplicado');
-            await cargarProyectos(); seleccionarProyecto(nuevoId);
+            cache.proyectos = null;
+            await cargarProyectos(true);
+            seleccionarProyecto(nuevoId);
         }
 
         // ============================================
@@ -2232,7 +2336,8 @@
                 if (cambios > 0) {
                     showToast(`${cambios} detectado(s)`);
                     await agregarMensaje(pId, `Sync Drive: ${cambios} archivo(s).`, 'sistema');
-                    await cargarProyectos(); renderWorkspace();
+                    cache.proyectos = null;
+                    await cargarProyectos(true); renderWorkspace();
                 } else showToast('Sin archivos nuevos');
             } catch (e) { console.error(e); showToast('Error', 'error'); }
         }
@@ -2257,7 +2362,12 @@
                             .eq('proyecto_id', pId).eq('doc_catalogo_id', docId);
                         await agregarMensaje(pId, `${currentUser === 'admin' ? 'Admin' : 'Cliente'} subió: ${result.name}`, 'sistema');
                         showToast('Subido');
-                        await cargarProyectos(); await evaluarEstadoGlobal(pId); await cargarProyectos(); renderWorkspace();
+                        cache.proyectos = null;
+                        await cargarProyectos(true);
+                        await evaluarEstadoGlobal(pId);
+                        cache.proyectos = null;
+                        await cargarProyectos(true);
+                        renderWorkspace();
                     } catch (err) { console.error(err); showToast('Error', 'error'); }
                 };
                 input.click();
@@ -2292,7 +2402,7 @@
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-preview:generateContent?key=${apiKey}`;
                 const response = await fetch(apiUrl, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contents: [{ parts: [{ text: question }] }], systemInstruction: { parts: [{ text: sysPrompt }] } })
+                    body: JSON.stringify({ contents: [{ parts: [{ text: question }] }], systemInstruction: { parts: [{ text: systemPrompt }] } })
                 });
                 const data = await response.json();
                 const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "No pude procesar.";
