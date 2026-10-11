@@ -1,4 +1,4 @@
-// api/gemini.js — Proxy Gemini con la API nueva (Interactions)
+// api/gemini.js — Proxy Groq (compatible con OpenAI)
 export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -10,63 +10,42 @@ export default async function handler(req, res) {
     const { question, contexto } = req.body || {};
     if (!question) return res.status(400).json({ error: 'Falta la pregunta' });
 
-    const API_KEY = process.env.GEMINI_API_KEY;
-    if (!API_KEY) return res.status(500).json({ error: 'API key no configurada en el servidor' });
+    const API_KEY = process.env.GROQ_API_KEY;
+    if (!API_KEY) return res.status(500).json({ error: 'API key no configurada' });
 
-    const sysPrompt = `Eres el asistente de Novolt, un sistema de gestión de proyectos solares y certificaciones eléctricas.
-Responde de forma cortés, profesional y CONCISA (máximo 2-3 líneas).
-Datos actuales del sistema: ${contexto || 'sin datos'}`;
+    const sysPrompt = `Eres el asistente de Novolt, un sistema de gestión de proyectos solares. Responde cortés y CONCISO (máx 2-3 líneas). Datos: ${contexto || 'sin datos'}`;
 
     try {
-        // ✅ NUEVA API: /v1beta/interactions con el modelo gemini-3.8-flash
-        const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/interactions`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'x-goog-api-key': API_KEY
-                },
-                body: JSON.stringify({
-                    model: 'gemini-3.8-flash',
-                    input: question,
-                    system_instruction: sysPrompt
-                })
-            }
-        );
+        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_KEY}`
+            },
+            body: JSON.stringify({
+                model: 'llama-3.3-70b-versatile',
+                messages: [
+                    { role: 'system', content: sysPrompt },
+                    { role: 'user', content: question }
+                ],
+                max_tokens: 500,
+                temperature: 0.7
+            })
+        });
 
         const data = await response.json();
 
         if (!response.ok) {
-            console.error('Gemini API error:', data);
+            console.error('Groq error:', data);
             return res.status(response.status).json({
-                error: data.error?.message || 'Error de Gemini'
+                error: data.error?.message || 'Error de Groq'
             });
         }
 
-        // ✅ Nueva estructura de respuesta: buscar el texto en steps[].content[].text
-        let aiText = 'No pude procesar la respuesta.';
-        if (Array.isArray(data.steps)) {
-            for (const step of data.steps) {
-                if (step.type === 'model_output' && Array.isArray(step.content)) {
-                    for (const block of step.content) {
-                        if (block.type === 'text' && block.text) {
-                            aiText = block.text;
-                            break;
-                        }
-                    }
-                }
-                if (aiText !== 'No pude procesar la respuesta.') break;
-            }
-        }
-        // Por si acaso también viene en otros formatos
-        if (aiText === 'No pude procesar la respuesta.' && data.output_text) {
-            aiText = data.output_text;
-        }
-
+        const aiText = data.choices?.[0]?.message?.content || 'No pude procesar.';
         return res.status(200).json({ text: aiText });
     } catch (err) {
         console.error('Proxy error:', err);
-        return res.status(500).json({ error: 'Error interno del servidor' });
+        return res.status(500).json({ error: 'Error interno' });
     }
 }
