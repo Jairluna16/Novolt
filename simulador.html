@@ -1,0 +1,2116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Energy · Simulador Híbrido CREG 174</title>
+    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png">
+    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png">
+    <meta name="theme-color" content="#ff6a45">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
+        :root {
+            --bg: #f4f5f7;
+            --bg-inset: #eef0f3;
+            --panel: #ffffff;
+            --panel-soft: #fafbfc;
+            --line: rgba(0,0,0,0.06);
+            --line-strong: rgba(0,0,0,0.10);
+            --text: #0f172a;
+            --text-soft: #475569;
+            --text-faint: #94a3b8;
+            --accent-1: #ff6a45;
+            --accent-2: #ff4d78;
+            --accent-grad: linear-gradient(135deg, #ff6a45 0%, #ff4d78 100%);
+            --primary: #0f172a;
+            --success: #16a34a;
+            --info: #3b82f6;
+            --warning: #f59e0b;
+            --danger: #dc2626;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-card: 0 1px 2px rgba(0,0,0,0.03), 0 4px 8px -2px rgba(0,0,0,0.04);
+            --shadow-card-hover: 0 2px 4px rgba(0,0,0,0.04), 0 8px 16px -4px rgba(0,0,0,0.06);
+        }
+        body.dark {
+            --bg: #0b1120;
+            --bg-inset: #0f172a;
+            --panel: #111827;
+            --panel-soft: #1e293b;
+            --line: rgba(255,255,255,0.08);
+            --line-strong: rgba(255,255,255,0.14);
+            --text: #f1f5f9;
+            --text-soft: #cbd5e1;
+            --text-faint: #64748b;
+            --primary: #f1f5f9;
+        }
+        body.dark .btn-primary { background: #f1f5f9; color: #0f172a; }
+        body.dark .input-light { background: #1e293b; color: #f1f5f9; border-color: rgba(255,255,255,0.14); }
+        body.dark .scrubber-input { background: #1e293b; border-color: rgba(255,255,255,0.08); }
+        body.dark .scrubber-fill { background: linear-gradient(180deg, #334155 0%, #1e293b 100%); }
+        body.dark .bill-table th { background: #1e293b; }
+        body.dark .bill-table tr.total-row { background: #1e293b; }
+        body.dark .recessed-panel { background: #1e293b; }
+        body.dark .hardware-frame { background: linear-gradient(145deg, #334155 0%, #1e293b 100%); }
+        body.dark .info-box.info { background: #1e293b; border-color: #1e40af; color: #93c5fd; }
+        body.dark .info-box.warning { background: #1c1917; border-color: #78350f; color: #fbbf24; }
+        body.dark .equipo-card { background: #1e293b; }
+        body.dark .modal-content { background: #111827; }
+        body.dark .tramo-row { background: linear-gradient(180deg, #1e293b, #0f172a); }
+        body.dark .hora-rango { background: linear-gradient(180deg, #78350f, #451a03); border-color: #78350f; color: #fed7aa; }
+        body.dark .scenario-pill { background: #1e293b; }
+        body.dark .scenario-pill:hover { background: #334155; }
+        body.dark .chart-card-header, body.dark .table-card-header { background: linear-gradient(180deg, #111827 0%, #0f172a 100%); }
+        body.dark .kpi-mini { background: #1e293b; }
+
+        html, body { height: 100%; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+            font-variant-numeric: tabular-nums;
+        }
+        #app {
+            width: 100vw;
+            height: 100vh;
+            display: grid;
+            grid-template-rows: 64px 1fr;
+            overflow: hidden;
+        }
+
+        /* ============ TOPBAR CON LOGO ============ */
+        .topbar {
+            position: relative;
+            background-image: url('https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png');
+            background-repeat: no-repeat;
+            background-position: left 16px center;
+            background-size: auto 48px;
+            background-color: var(--panel);
+            border-bottom: 1px solid var(--line);
+            padding: 0 16px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            z-index: 10;
+            transition: background-color 0.2s ease;
+        }
+        .topbar::after {
+            content: '';
+            position: absolute;
+            top: 0; right: 0; bottom: 0;
+            width: 720px;
+            background: linear-gradient(90deg, transparent 0%, var(--panel) 25%, var(--panel) 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .topbar-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ============ BOTÓN SIMULADOR ============ */
+        .btn-simulador {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            background: var(--accent-grad);
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,0.3),
+                0 4px 10px rgba(255,106,69,0.28);
+            text-transform: uppercase;
+        }
+        .btn-simulador:hover {
+            transform: translateY(-1px);
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,0.3),
+                0 6px 16px rgba(255,106,69,0.4);
+        }
+        .btn-simulador i { font-size: 14px; }
+        .btn-simulador .pulse-dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
+            animation: pulseDot 1.8s ease-in-out infinite;
+        }
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.3); }
+        }
+
+        /* ============ WORKSPACE ============ */
+        .workspace {
+            display: grid;
+            grid-template-columns: 300px 1fr 340px;
+            gap: 0;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .sidebar-left {
+            background: var(--bg-inset);
+            border-right: 1px solid var(--line);
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .sidebar-left::-webkit-scrollbar { width: 5px; }
+        .sidebar-left::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 6px; }
+
+        .center-area {
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            padding: 12px 16px;
+            gap: 10px;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .sidebar-right {
+            background: var(--bg-inset);
+            border-left: 1px solid var(--line);
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .sidebar-right::-webkit-scrollbar { width: 5px; }
+        .sidebar-right::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 6px; }
+
+        .card {
+            background-color: var(--panel);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-card);
+            transition: box-shadow 0.2s ease;
+        }
+        .card:hover { box-shadow: var(--shadow-card-hover); }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            cursor: pointer;
+            user-select: none;
+            border-radius: var(--radius-md);
+        }
+        .card.open .card-header { border-bottom: 1px solid var(--line); border-radius: var(--radius-md) var(--radius-md) 0 0; }
+        .card-header .icon-box {
+            width: 26px; height: 26px; border-radius: 8px;
+            background: linear-gradient(145deg, #f8fafc, #eef2f7);
+            border: 1px solid var(--line);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--accent-1);
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        body.dark .card-header .icon-box { background: linear-gradient(145deg, #1e293b, #0f172a); }
+        .card-header .collapse-icon {
+            margin-left: auto;
+            color: var(--text-faint);
+            font-size: 13px;
+            transition: transform 0.2s ease;
+        }
+        .card.open .collapse-icon { transform: rotate(180deg); }
+        .card .card-body { display: none; padding: 11px 13px 13px; flex-direction: column; gap: 9px; }
+        .card.open .card-body { display: flex; }
+        .card-title { font-weight: 700; font-size: 12px; color: var(--text); letter-spacing: -0.01em; }
+        .card-sub { font-size: 10px; color: var(--text-faint); font-weight: 500; }
+
+        .input-light {
+            background: var(--panel);
+            border: 1px solid var(--line-strong);
+            color: var(--text);
+            border-radius: var(--radius-sm);
+            padding: 6px 9px;
+            width: 100%;
+            outline: none;
+            font-size: 12px;
+            font-weight: 500;
+            font-family: inherit;
+            transition: all 0.15s ease;
+        }
+        .input-light:focus { border-color: var(--accent-1); box-shadow: 0 0 0 3px rgba(255,106,69,0.12); }
+        .label-mini { font-size: 10px; font-weight: 600; color: var(--text-soft); margin-bottom: 3px; display: block; }
+
+        .scrubber-input {
+            position: relative;
+            background: #f3f4f6;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);
+        }
+        body.dark .scrubber-input { background: #1e293b; }
+        .scrubber-fill {
+            position: absolute; top: 0; left: 0; bottom: 0;
+            background: linear-gradient(180deg, #e2e4e8 0%, #d8dade 100%);
+            border-radius: 10px;
+            transition: width 0.25s ease;
+        }
+        .scrubber-fill::after {
+            content: ""; position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+            width: 2px; height: 14px; background-color: #9CA3AF; border-radius: 2px;
+        }
+        .scrubber-input input {
+            position: relative; z-index: 1;
+            background: transparent !important; border: none !important; box-shadow: none !important;
+            width: 100%; padding: 8px 12px;
+            font-size: 14px; font-weight: 700; color: var(--text);
+            text-align: center; outline: none; font-family: inherit;
+        }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            font-weight: 600; font-size: 11px;
+            border-radius: var(--radius-sm); padding: 6px 12px;
+            cursor: pointer; transition: all 0.15s ease;
+            border: 1px solid transparent; font-family: inherit; white-space: nowrap;
+        }
+        .btn-primary { background: var(--primary); color: var(--panel); }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 8px rgba(0,0,0,0.12); }
+        .btn-accent {
+            background: var(--accent-grad); color: #fff;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 4px 10px rgba(255,106,69,0.25);
+        }
+        .btn-accent:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 14px rgba(255,106,69,0.35); }
+        .btn-ghost {
+            background: var(--panel); color: var(--text-soft);
+            border: 1px solid var(--line-strong);
+        }
+        .btn-ghost:hover { color: var(--text); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .btn-icon {
+            padding: 6px 8px;
+            background: var(--panel);
+            color: var(--text-soft);
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: all 0.15s ease;
+            font-size: 15px;
+        }
+        .btn-icon:hover { color: var(--text); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .btn-mini {
+            padding: 3px 8px; font-size: 10px;
+            background: var(--panel); border: 1px solid var(--line);
+            color: var(--text-soft); border-radius: 6px;
+            cursor: pointer; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 3px;
+            transition: all 0.15s;
+        }
+        .btn-mini:hover { color: var(--text); transform: translateY(-1px); }
+        .btn-mini.danger { color: #dc2626; }
+        .btn-mini.edit { color: #2563eb; }
+
+        .kpi-ribbon {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        .kpi-mini {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: var(--shadow-card);
+            position: relative;
+            overflow: hidden;
+        }
+        .kpi-mini::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 3px;
+            background: var(--accent-color, var(--accent-1));
+        }
+        .kpi-mini .kpi-icon {
+            width: 32px; height: 32px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; flex-shrink: 0;
+            background: color-mix(in srgb, var(--accent-color, var(--accent-1)) 12%, transparent);
+            color: var(--accent-color, var(--accent-1));
+        }
+        .kpi-mini .kpi-info { display: flex; flex-direction: column; min-width: 0; }
+        .kpi-mini .kpi-lbl {
+            font-size: 9px; font-weight: 700; color: var(--text-faint);
+            text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        .kpi-mini .kpi-val {
+            font-size: 16px; font-weight: 700; color: var(--text);
+            letter-spacing: -0.02em; line-height: 1.1;
+        }
+        .kpi-mini .kpi-val .unit { font-size: 9px; color: var(--text-faint); font-weight: 500; margin-left: 2px; }
+
+        .scenario-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .scenario-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 12px;
+            background: var(--panel);
+            border: 1px solid var(--line-strong);
+            border-radius: 20px;
+            font-size: 11px; font-weight: 600; color: var(--text-soft);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-family: inherit;
+        }
+        .scenario-pill:hover {
+            transform: translateY(-1px);
+            border-color: var(--accent-1);
+            color: var(--text);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.06);
+        }
+        .scenario-pill i { font-size: 13px; }
+
+        .chart-card {
+            background-color: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .chart-card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 11px 16px; border-bottom: 1px solid var(--line);
+        }
+        .chart-title { font-size: 13px; font-weight: 700; color: var(--text); }
+        .chart-sub { font-size: 10px; color: var(--text-faint); font-weight: 500; margin-top: 1px; }
+        .chart-container {
+            flex: 1;
+            padding: 12px 16px 8px;
+            position: relative;
+            min-height: 0;
+        }
+        .chart-hint {
+            position: absolute; top: 14px; right: 22px;
+            font-size: 10px; color: var(--text-faint); font-weight: 600;
+            background: var(--panel); padding: 3px 8px; border-radius: 6px;
+            border: 1px solid var(--line); z-index: 5;
+        }
+        body.dark .chart-hint { background: #1e293b; }
+
+        .hour-detail-panel {
+            background: var(--panel-soft); border-top: 1px solid var(--line);
+            padding: 10px 16px;
+            display: none;
+        }
+        .hour-detail-panel.visible { display: block; }
+        .hour-detail-grid {
+            display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px;
+            margin-top: 6px;
+        }
+        .hour-detail-item {
+            text-align: center; padding: 6px 4px;
+            background: var(--panel); border-radius: 6px;
+            border: 1px solid var(--line);
+        }
+        .hour-detail-item .l {
+            font-size: 8px; color: var(--text-faint);
+            font-weight: 700; text-transform: uppercase;
+        }
+        .hour-detail-item .v {
+            font-size: 11px; font-weight: 700; color: var(--text); margin-top: 2px;
+        }
+
+        .table-card {
+            background-color: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+        }
+        .table-card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 11px 14px; border-bottom: 1px solid var(--line);
+            cursor: pointer;
+            user-select: none;
+        }
+        .table-card.collapsed .table-card-header { border-bottom: none; }
+        .table-card.collapsed .bill-table { display: none; }
+        .bill-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .bill-table th {
+            color: var(--text-faint); font-weight: 600;
+            text-transform: uppercase; font-size: 10px;
+            letter-spacing: 0.05em; padding: 8px 14px;
+            text-align: left; background: var(--panel-soft);
+            border-bottom: 1px solid var(--line);
+        }
+        .bill-table td {
+            padding: 9px 14px; border-bottom: 1px solid var(--line);
+            color: var(--text-soft); font-weight: 500;
+        }
+        .bill-table tr.total-row { background: var(--panel-soft); }
+        .bill-table tr.total-row td { font-weight: 700; color: var(--text); font-size: 13px; }
+        .bill-table tr.saldo-row { background: rgba(22,163,74,0.08); }
+        .bill-table tr.saldo-row td { color: var(--success); font-weight: 700; }
+
+        .narrative-box {
+            background: linear-gradient(135deg, rgba(255,106,69,0.06) 0%, rgba(255,77,120,0.06) 100%);
+            border: 1px solid rgba(255,106,69,0.2);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+        }
+        body.dark .narrative-box {
+            background: linear-gradient(135deg, rgba(255,106,69,0.10) 0%, rgba(255,77,120,0.10) 100%);
+        }
+        .narrative-box .n-icon {
+            width: 28px; height: 28px; border-radius: 8px;
+            background: var(--accent-grad); color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 15px; flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(255,106,69,0.3);
+        }
+        .narrative-text {
+            font-size: 11px; line-height: 1.5; color: var(--text-soft);
+        }
+        .narrative-text strong { color: var(--text); font-weight: 700; }
+        .narrative-text .positive { color: var(--success); font-weight: 700; }
+
+        .compare-item {
+            text-align: center; padding: 10px 8px;
+            background: var(--panel-soft); border-radius: 8px;
+            border: 1px solid var(--line);
+        }
+        .compare-item .l {
+            font-size: 9px; color: var(--text-faint);
+            font-weight: 700; text-transform: uppercase; margin-bottom: 4px;
+        }
+        .compare-item .v { font-size: 15px; font-weight: 700; color: var(--text); }
+        .compare-item.original .v { color: var(--text-faint); }
+
+        .toggle { position: relative; display: inline-block; width: 34px; height: 18px; }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .toggle .slider {
+            position: absolute; cursor: pointer; inset: 0;
+            background-color: #cbd5e1; transition: .25s; border-radius: 20px;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.08);
+        }
+        .toggle .slider:before {
+            position: absolute; content: ""; height: 12px; width: 12px; left: 3px; bottom: 3px;
+            background-color: white; transition: .25s; border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+        }
+        .toggle input:checked + .slider { background: var(--accent-1); }
+        .toggle input:checked + .slider:before { transform: translateX(16px); }
+
+        .chip {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: var(--panel-soft); border: 1px solid var(--line);
+            border-radius: 6px; padding: 2px 7px;
+            font-size: 9px; font-weight: 700; color: var(--text-soft);
+            text-transform: uppercase; letter-spacing: 0.03em;
+        }
+        .badge-tramo {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412;
+            border-radius: 6px; padding: 2px 6px;
+            font-size: 10px; font-weight: 600;
+            margin: 2px 3px 0 0;
+        }
+        body.dark .badge-tramo { background: #451a03; border-color: #78350f; color: #fed7aa; }
+        .badge-tramo .x { cursor: pointer; color: #dc2626; font-weight: 700; padding: 0 2px; }
+
+        .tramo-row {
+            display: flex; align-items: center; gap: 5px;
+            background: var(--panel-soft); border: 1px solid var(--line);
+            border-radius: 8px; padding: 4px 6px;
+        }
+        .tramo-row .input-light { padding: 3px 5px; font-size: 11px; text-align: center; }
+        .tramo-row .lbl { font-size: 9px; color: var(--text-faint); font-weight: 700; }
+
+        .equipo-card {
+            background: var(--panel); border: 1px solid var(--line);
+            border-radius: 8px; padding: 7px 9px;
+        }
+        .equipo-card .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .equipo-card .name {
+            font-weight: 700; font-size: 11px; color: var(--text);
+            border: none; background: transparent;
+            flex: 1; padding: 1px 3px; border-radius: 4px;
+            font-family: inherit; min-width: 0;
+        }
+        .equipo-card .name:hover { background: var(--panel-soft); }
+        .equipo-card .name:focus { background: var(--panel-soft); outline: 1px solid var(--accent-1); }
+        .equipo-card .pot { font-size: 10px; color: var(--text-faint); font-weight: 600; }
+        .equipo-card .pot-edit {
+            border: none; background: transparent;
+            width: 50px; font-family: inherit; font-size: 10px;
+            color: var(--text-faint); font-weight: 600;
+            text-align: right; border-radius: 4px; padding: 1px 3px;
+        }
+        .equipo-card .pot-edit:hover { background: var(--panel-soft); }
+        .equipo-card .pot-edit:focus { background: var(--panel-soft); outline: 1px solid var(--accent-1); color: var(--text); }
+
+        .info-box {
+            display: flex; gap: 8px; padding: 8px 10px;
+            border-radius: var(--radius-sm); font-size: 10px; line-height: 1.4;
+            border: 1px solid;
+        }
+        .info-box.info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+        .info-box.warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+        .info-box.success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+        .info-box .info-icon { flex-shrink: 0; font-size: 14px; margin-top: 1px; }
+        .info-box strong { font-weight: 700; display: block; margin-bottom: 2px; }
+
+        .hardware-frame {
+            background: linear-gradient(145deg, #e5e7eb 0%, #d1d5db 100%);
+            border-radius: 20px; padding: 8px;
+            box-shadow: inset 0 1px 1px rgba(255,255,255,0.9), inset 0 -1px 1px rgba(0,0,0,0.06), 0 4px 8px rgba(0,0,0,0.06);
+        }
+        .recessed-panel {
+            background: #f4f4f6; border-radius: 12px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.08), inset 0 -1px 0 rgba(255,255,255,0.9), 0 1px 0 rgba(255,255,255,0.7);
+            padding: 8px 10px;
+        }
+
+        .modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(15,23,42,0.4);
+            backdrop-filter: blur(6px);
+            z-index: 50; align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-content {
+            background: var(--panel); border-radius: var(--radius-lg);
+            width: 100%; max-width: 440px; padding: 20px;
+            border: 1px solid var(--line);
+            box-shadow: 0 24px 48px -12px rgba(0,0,0,0.18);
+            max-height: 90vh; overflow-y: auto;
+        }
+
+        /* ============ MODAL SIMULADOR (HERO) ============ */
+        .modal-simulador {
+            max-width: 520px !important;
+            padding: 0 !important;
+            overflow: hidden;
+        }
+        .sim-hero {
+            background: var(--accent-grad);
+            padding: 26px 28px 22px;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+        }
+        .sim-hero::before {
+            content: '';
+            position: absolute;
+            top: -50%; right: -20%;
+            width: 260px; height: 260px;
+            background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+        .sim-hero-icon {
+            width: 52px; height: 52px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 26px;
+            margin-bottom: 14px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .sim-hero h3 {
+            margin: 0 0 6px;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .sim-hero p {
+            margin: 0;
+            font-size: 12px;
+            opacity: 0.92;
+            line-height: 1.5;
+        }
+        .sim-features {
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .sim-feature {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        .sim-feature-icon {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: var(--panel-soft);
+            border: 1px solid var(--line);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--accent-1);
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .sim-feature-text h4 {
+            margin: 0 0 2px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .sim-feature-text p {
+            margin: 0;
+            font-size: 11px;
+            color: var(--text-soft);
+            line-height: 1.4;
+        }
+        .sim-footer {
+            padding: 14px 24px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--line);
+            background: var(--panel-soft);
+        }
+        .sim-brand {
+            font-size: 10px;
+            color: var(--text-faint);
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        .divider { height: 1px; background: var(--line); margin: 6px 0; }
+        .hora-rango {
+            display: flex; align-items: center; gap: 5px;
+            background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
+            border: 1px solid #fed7aa; border-radius: 8px;
+            padding: 4px 8px; font-size: 10px; color: #9a3412;
+            font-weight: 700; flex: 1; justify-content: center;
+        }
+        .hora-rango .input-light { padding: 2px 4px; font-size: 11px; text-align: center; width: 40px; }
+        .section-label {
+            font-size: 9px; font-weight: 700; color: var(--text-faint);
+            text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;
+        }
+
+        .soc-container {
+            display: flex; align-items: center; gap: 8px;
+            padding: 6px 10px; background: var(--panel-soft);
+            border-radius: 8px; border: 1px solid var(--line);
+        }
+        .soc-bar-wrap {
+            flex: 1; height: 6px; background: rgba(0,0,0,0.06);
+            border-radius: 4px; overflow: hidden;
+        }
+        body.dark .soc-bar-wrap { background: rgba(255,255,255,0.08); }
+        .soc-bar {
+            height: 100%; background: linear-gradient(90deg, #3b82f6, #22c55e);
+            border-radius: 4px; transition: width 0.3s ease;
+        }
+
+        .toast-container {
+            position: fixed; bottom: 20px; right: 20px; z-index: 200;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .toast {
+            background: var(--panel); border: 1px solid var(--line);
+            border-radius: 10px; padding: 10px 14px;
+            box-shadow: 0 12px 24px -4px rgba(0,0,0,0.08);
+            display: flex; align-items: center; gap: 8px;
+            font-size: 12px; font-weight: 600; color: var(--text);
+            animation: slideIn 0.25s ease;
+            min-width: 220px;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .tour-overlay {
+            position: fixed; inset: 0; background: rgba(15,23,42,0.7);
+            z-index: 100; display: none; align-items: center; justify-content: center;
+            padding: 20px;
+        }
+        .tour-card {
+            background: var(--panel); border-radius: 20px;
+            max-width: 420px; padding: 26px;
+            text-align: center;
+        }
+        .tour-step-indicator {
+            display: flex; justify-content: center; gap: 6px; margin: 14px 0;
+        }
+        .tour-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--line-strong);
+        }
+        .tour-dot.active { background: var(--accent-1); width: 20px; border-radius: 4px; }
+
+        @media (max-width: 1500px) {
+            .workspace { grid-template-columns: 280px 1fr 320px; }
+            .topbar::after { width: 640px; }
+        }
+        @media (max-width: 1280px) {
+            .workspace { grid-template-columns: 260px 1fr 300px; }
+            .kpi-mini .kpi-icon { display: none; }
+        }
+        @media (max-width: 1024px) {
+            body { overflow: auto; }
+            #app { height: auto; min-height: 100vh; }
+            .workspace { grid-template-columns: 1fr; height: auto; }
+            .sidebar-left { border-right: none; border-bottom: 1px solid var(--line); max-height: none; }
+            .sidebar-right { border-left: none; border-top: 1px solid var(--line); max-height: none; }
+            .center-area { min-height: 70vh; }
+            .chart-container { height: 400px; }
+            .hour-detail-grid { grid-template-columns: repeat(4, 1fr); }
+            .topbar::after { width: 100%; background: linear-gradient(90deg, transparent 0%, var(--panel) 55%, var(--panel) 100%); }
+            .btn-simulador .label { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+        <div class="topbar-actions">
+            <button class="btn-simulador" onclick="abrirModalSimulador()" title="Herramienta profesional Smart Energy">
+                <span class="pulse-dot"></span>
+                <i class="ph ph-calculator"></i>
+                <span class="label">Simulador</span>
+            </button>
+            <div style="width:1px; height:20px; background:var(--line); margin:0 4px;"></div>
+            <button class="btn-icon" onclick="iniciarTour(true)" title="Ver tutorial">
+                <i class="ph ph-question"></i>
+            </button>
+            <button class="btn-icon" onclick="exportarPNG()" title="Exportar reporte">
+                <i class="ph ph-download-simple"></i>
+            </button>
+            <button class="btn-icon" onclick="toggleIdioma()" title="Idioma">
+                <span id="lblIdioma" style="font-size:11px; font-weight:700;">ES</span>
+            </button>
+            <button class="btn-icon" onclick="toggleDarkMode()" title="Modo oscuro">
+                <i class="ph ph-moon" id="iconDark"></i>
+            </button>
+            <div style="width:1px; height:20px; background:var(--line); margin:0 4px;"></div>
+            <button class="btn btn-ghost" onclick="abrirModal()">
+                <i class="ph ph-currency-circle-dollar"></i> Tarifas
+            </button>
+            <button class="btn btn-ghost" onclick="abrirModalProyectos()">
+                <i class="ph ph-folder-open"></i> Proyectos
+            </button>
+        </div>
+    </header>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+
+        <!-- SIDEBAR IZQUIERDO -->
+        <aside class="sidebar-left">
+
+            <div class="card open" data-section="consumo">
+                <div class="card-header" onclick="toggleCard('consumo')">
+                    <div class="icon-box"><i class="ph ph-chart-line-up"></i></div>
+                    <div style="flex:1; min-width:0;">
+                        <div class="card-title">Consumo del Cliente</div>
+                        <div class="card-sub">Perfil base + cargas</div>
+                    </div>
+                    <i class="ph ph-caret-down collapse-icon"></i>
+                </div>
+                <div class="card-body">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                        <div>
+                            <label class="label-mini">Total Mes (kWh)</label>
+                            <div class="scrubber-input" style="height:34px;">
+                                <div class="scrubber-fill" id="fillConsumo" style="width:30%;"></div>
+                                <input type="number" id="consumoMensualBase" value="450" step="10" oninput="onInputChange(); actualizarScrubber('consumoMensualBase','fillConsumo',0,1500);" style="font-size:13px;">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="label-mini">Dinámica</label>
+                            <select id="tipoPerfilBase" onchange="onInputChange()" class="input-light" style="height:34px; font-size:11px;">
+                                <option value="nocturno">Residencial (Noche)</option>
+                                <option value="diurno">Comercial (Día)</option>
+                                <option value="mixto">Mixto</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="section-label">Añadir carga específica</div>
+                    <div style="display:flex; gap:6px;">
+                        <select id="eqPreset" class="input-light" onchange="cargarPreset()" style="flex:1; font-size:11px;">
+                            <option value="custom">-- Plantilla --</option>
+                            <option value="ac9">❄️ Aire 9k BTU (800W)</option>
+                            <option value="ac12">❄️ Aire 12k BTU (1200W)</option>
+                            <option value="ac18">❄️ Aire 18k BTU (1800W)</option>
+                            <option value="bomba">💧 Bomba 1HP (750W)</option>
+                            <option value="nevera">🧊 Nevera (150W)</option>
+                            <option value="lavadora">🌀 Lavadora (500W)</option>
+                            <option value="secadora">🔥 Secadora (2500W)</option>
+                            <option value="microondas">🍿 Microondas (1200W)</option>
+                            <option value="tv">📺 TV (120W)</option>
+                            <option value="computador">💻 PC (200W)</option>
+                            <option value="iluminacion">💡 LED (60W)</option>
+                            <option value="calentador">♨️ Calentador (1500W)</option>
+                            <option value="ev">🚗 Cargador EV (7400W)</option>
+                        </select>
+                        <input type="number" id="eqPotencia" placeholder="W" class="input-light" style="width:64px; text-align:center; font-weight:700; font-size:11px;">
+                    </div>
+                    <input type="text" id="eqNombre" placeholder="Nombre del equipo" class="input-light" style="font-size:11px;">
+
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <span class="section-label" style="margin:0;">Tramos horarios</span>
+                            <button class="btn-mini" onclick="agregarTramo()">
+                                <i class="ph ph-plus"></i> Añadir
+                            </button>
+                        </div>
+                        <div id="tramosContainer" style="display:flex; flex-direction:column; gap:4px;"></div>
+                    </div>
+
+                    <button class="btn btn-primary" style="width:100%; font-size:11px;" onclick="agregarEquipo()">
+                        <i class="ph ph-plus-circle"></i> Sumar a la curva
+                    </button>
+                    <ul id="listaEquipos" style="max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:5px; padding:0; margin:0; list-style:none;"></ul>
+                </div>
+            </div>
+
+            <div class="card" data-section="solar">
+                <div class="card-header" onclick="toggleCard('solar')">
+                    <div class="icon-box"><i class="ph ph-solar-panel"></i></div>
+                    <div style="flex:1; min-width:0;">
+                        <div class="card-title">Sistema Solar</div>
+                        <div class="card-sub">Configuración del inversor</div>
+                    </div>
+                    <i class="ph ph-caret-down collapse-icon"></i>
+                </div>
+                <div class="card-body">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                        <div>
+                            <label class="label-mini">Sector</label>
+                            <select id="sysSector" class="input-light" onchange="toggleFases(); onInputChange()" style="font-size:11px;">
+                                <option value="residencial">Residencial</option>
+                                <option value="comercial">Comercial</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="label-mini">Tecnología</label>
+                            <select id="sysTecnologia" class="input-light" onchange="onInputChange()" style="font-size:11px;">
+                                <option value="ongrid">On-Grid</option>
+                                <option value="hibrido">Híbrido</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="divFases" style="display:none;">
+                        <label class="label-mini">Conexión</label>
+                        <select id="sysFases" class="input-light" onchange="onInputChange()" style="font-size:11px;">
+                            <option value="bifasico">Bifásica / Monofásica</option>
+                            <option value="trifasico">Trifásica</option>
+                        </select>
+                    </div>
+
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <span style="font-size:10px; font-weight:700; color:var(--text-soft);">Inversor (kW)</span>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <span style="font-size:9px; font-weight:700; color:var(--text-faint);">Auto</span>
+                            <label class="toggle">
+                                <input type="checkbox" id="chkInyeccion" checked onchange="toggleEstrategia()">
+                                <span class="slider"></span>
+                            </label>
+                            <span style="font-size:9px; font-weight:700; color:var(--accent-1);">Inyec</span>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <div class="scrubber-input" style="flex:1; height:36px;">
+                            <div class="scrubber-fill" id="fillPotencia" style="width:33%;"></div>
+                            <input type="number" id="potenciaInversor" value="5" step="0.1" oninput="onInputChange(); actualizarScrubber('potenciaInversor','fillPotencia',0,15);" style="color:var(--accent-1);">
+                        </div>
+                        <button onclick="autoDimensionar()" class="btn btn-primary" style="padding:8px 10px; height:36px;">
+                            <i class="ph ph-magic-wand"></i>
+                        </button>
+                    </div>
+
+                    <div class="hardware-frame" style="padding:6px;">
+                        <div class="recessed-panel" style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px;">
+                            <span style="font-size:10px; color:var(--text-soft); font-weight:600; display:flex; align-items:center; gap:4px;">
+                                <i class="ph ph-squares-four" style="color:var(--accent-1); font-size:13px;"></i>
+                                Paneles
+                            </span>
+                            <span style="font-size:11px; font-weight:700; color:var(--text);"><span id="lblPaneles">0</span></span>
+                            <span style="font-size:10px; color:var(--text-faint); font-weight:600;">≈ <span id="lblKwpPaneles">0.0</span> kWp</span>
+                        </div>
+                    </div>
+
+                    <div id="lblSugerenciaInversor" class="info-box info" style="padding:6px 8px;">
+                        <i class="ph ph-info info-icon" style="font-size:12px;"></i>
+                        <span id="txtSugerencia" style="font-size:10px;"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" id="moduloBaterias" data-section="baterias">
+                <div class="card-header" onclick="toggleCard('baterias')">
+                    <div class="icon-box"><i class="ph ph-battery-charging"></i></div>
+                    <div style="flex:1; min-width:0;">
+                        <div class="card-title">Almacenamiento</div>
+                        <div class="card-sub">Baterías 51.2V · DoD 80%</div>
+                    </div>
+                    <i class="ph ph-caret-down collapse-icon"></i>
+                </div>
+                <div class="card-body">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                        <div>
+                            <label class="label-mini">Capacidad</label>
+                            <select id="batTipo" class="input-light" onchange="onInputChange()" style="font-size:11px;">
+                                <option value="0">Sin Baterías</option>
+                                <option value="5.12">5 kWh</option>
+                                <option value="10.24">10 kWh</option>
+                                <option value="16.17">16 kWh</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="label-mini">Cantidad</label>
+                            <input type="number" id="batCant" value="1" min="1" onchange="onInputChange()" class="input-light" style="text-align:center; font-weight:700;">
+                        </div>
+                    </div>
+
+                    <div class="recessed-panel" style="padding:8px 10px;">
+                        <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
+                            <input type="checkbox" id="chkHoraDescarga" onchange="toggleHoraDescarga()" style="width:13px; height:13px; accent-color:var(--accent-1); cursor:pointer;">
+                            <label for="chkHoraDescarga" style="font-size:10px; font-weight:700; color:var(--text-soft); cursor:pointer;">
+                                Forzar descarga horaria
+                            </label>
+                        </div>
+                        <div style="display:flex; gap:5px; align-items:center;">
+                            <div class="hora-rango">
+                                <span style="font-size:9px;">DE</span>
+                                <input type="number" id="horaIniDescarga" value="18" min="0" max="23" onchange="onInputChange()" class="input-light" disabled>
+                            </div>
+                            <div class="hora-rango">
+                                <span style="font-size:9px;">A</span>
+                                <input type="number" id="horaFinDescarga" value="6" min="0" max="23" onchange="onInputChange()" class="input-light" disabled>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="soc-container" id="socContainer" style="display:none;">
+                        <span style="font-size:10px; font-weight:700; color:var(--text-soft);">SOC</span>
+                        <div class="soc-bar-wrap"><div class="soc-bar" id="socBar" style="width:0%;"></div></div>
+                        <span style="font-size:11px; font-weight:700; color:var(--text);" id="socValue">0%</span>
+                    </div>
+
+                    <div class="info-box warning" id="boxOffGrid" style="display:none;">
+                        <i class="ph ph-warning-circle info-icon"></i>
+                        <span id="txtOffGrid" style="font-size:10px;"></span>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- CENTRO -->
+        <main class="center-area">
+
+            <div class="scenario-row">
+                <button class="scenario-pill" onclick="aplicarEscenario('economico')">
+                    <i class="ph ph-piggy-bank" style="color:#16a34a;"></i> Económico
+                </button>
+                <button class="scenario-pill" onclick="aplicarEscenario('balanceado')">
+                    <i class="ph ph-scales" style="color:#3b82f6;"></i> Balanceado
+                </button>
+                <button class="scenario-pill" onclick="aplicarEscenario('autosuficiente')">
+                    <i class="ph ph-house-line" style="color:#f59e0b;"></i> Autosuficiente
+                </button>
+                <button class="scenario-pill" onclick="aplicarEscenario('offgrid')">
+                    <i class="ph ph-battery-full" style="color:#dc2626;"></i> Off-Grid
+                </button>
+                <div style="flex:1;"></div>
+                <button id="btnAnimar" class="btn btn-accent" onclick="animarSimulacion()" style="padding:6px 14px;">
+                    <i class="ph ph-play-circle"></i> Animar
+                </button>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-card-header">
+                    <div>
+                        <div class="chart-title">Perfil Horario</div>
+                        <div class="chart-sub">Potencias en kW · clic en una hora para ver detalle</div>
+                    </div>
+                    <span id="lblModoFactura" class="chip">Modo: Inyección</span>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-hint"><i class="ph ph-cursor-click"></i> Shift + arrastrar = potencia</div>
+                    <canvas id="graficaSolar"></canvas>
+                </div>
+                <div class="hour-detail-panel" id="hourDetailPanel">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div style="font-size:11px; font-weight:700; color:var(--text);">
+                            <i class="ph ph-clock"></i> Detalle de <span id="horaDetalle">--:00</span>
+                        </div>
+                        <button class="btn-mini" onclick="cerrarDetalleHora()"><i class="ph ph-x"></i></button>
+                    </div>
+                    <div class="hour-detail-grid">
+                        <div class="hour-detail-item"><div class="l">Gen</div><div class="v" id="hdGen" style="color:#ff6a45;">0</div></div>
+                        <div class="hour-detail-item"><div class="l">Dem</div><div class="v" id="hdDem">0</div></div>
+                        <div class="hour-detail-item"><div class="l">Carga Bat</div><div class="v" id="hdCarga" style="color:#22c55e;">0</div></div>
+                        <div class="hour-detail-item"><div class="l">Desc Bat</div><div class="v" id="hdDesc" style="color:#3b82f6;">0</div></div>
+                        <div class="hour-detail-item"><div class="l">Importa</div><div class="v" id="hdImp" style="color:#dc2626;">0</div></div>
+                        <div class="hour-detail-item"><div class="l">Inyecta</div><div class="v" id="hdIny" style="color:#16a34a;">0</div></div>
+                        <div class="hour-detail-item"><div class="l">SOC</div><div class="v" id="hdSoc" style="color:#3b82f6;">0%</div></div>
+                        <div class="hour-detail-item"><div class="l">Estado</div><div class="v" id="hdStatus" style="font-size:9px;">-</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-ribbon">
+                <div class="kpi-mini" style="--accent-color: #ff6a45;">
+                    <div class="kpi-icon"><i class="ph ph-sun"></i></div>
+                    <div class="kpi-info">
+                        <div class="kpi-lbl">Generación</div>
+                        <div class="kpi-val"><span id="lblProduccion">0</span><span class="unit">kWh/d</span></div>
+                    </div>
+                </div>
+                <div class="kpi-mini" style="--accent-color: #16a34a;">
+                    <div class="kpi-icon"><i class="ph ph-plug"></i></div>
+                    <div class="kpi-info">
+                        <div class="kpi-lbl">Importado</div>
+                        <div class="kpi-val"><span id="lblImportado">0</span><span class="unit">kWh/d</span></div>
+                    </div>
+                </div>
+                <div class="kpi-mini" style="--accent-color: #3b82f6;">
+                    <div class="kpi-icon"><i class="ph ph-battery-charging"></i></div>
+                    <div class="kpi-info">
+                        <div class="kpi-lbl">Descarga Bat</div>
+                        <div class="kpi-val"><span id="lblDescargaBat">0</span><span class="unit">kWh/d</span></div>
+                    </div>
+                </div>
+                <div class="kpi-mini" style="--accent-color: #64748b;">
+                    <div class="kpi-icon"><i class="ph ph-arrow-up"></i></div>
+                    <div class="kpi-info">
+                        <div class="kpi-lbl">Inyectado</div>
+                        <div class="kpi-val"><span id="lblInyectado">0</span><span class="unit">kWh/d</span></div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- PANEL DERECHO -->
+        <aside class="sidebar-right">
+
+            <div class="narrative-box">
+                <div style="display:flex; gap:10px; align-items:flex-start;">
+                    <div class="n-icon"><i class="ph ph-lightbulb"></i></div>
+                    <div style="flex:1;">
+                        <div style="font-weight:700; font-size:11px; color:var(--text); margin-bottom:3px;">Resumen Inteligente</div>
+                        <div class="narrative-text" id="narrativeText">Cargando...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card open">
+                <div class="card-header" onclick="this.parentElement.classList.toggle('open')">
+                    <div class="icon-box" style="background:linear-gradient(145deg, #dcfce7, #bbf7d0); color:#16a34a;">
+                        <i class="ph ph-trend-up"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <div class="card-title">Comparación de Ahorro</div>
+                        <div class="card-sub">Antes vs. después</div>
+                    </div>
+                    <i class="ph ph-caret-down collapse-icon"></i>
+                </div>
+                <div class="card-body">
+                    <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center;">
+                        <div class="compare-item original">
+                            <div class="l">Sin sistema</div>
+                            <div class="v" id="compareOriginal" style="font-size:12px;">$0</div>
+                        </div>
+                        <i class="ph ph-arrow-right" style="font-size:16px; color:var(--text-faint);"></i>
+                        <div class="compare-item">
+                            <div class="l">Con sistema</div>
+                            <div class="v" id="compareConSistema" style="font-size:12px;">$0</div>
+                        </div>
+                    </div>
+                    <div style="margin-top:10px; text-align:center; padding-top:10px; border-top:1px solid var(--line);">
+                        <div style="font-size:9px; color:var(--text-faint); font-weight:700; letter-spacing:0.06em;">AHORRO MENSUAL</div>
+                        <div style="font-size:24px; font-weight:800; letter-spacing:-0.03em; background: var(--accent-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height:1.1;" id="ahorroMensual">$0</div>
+                        <div style="font-size:10px; color:var(--text-soft); font-weight:600; margin-top:2px;">
+                            Cobertura: <span id="coberturaPct" style="color:var(--success); font-weight:700;">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-card collapsed" id="facturacionCard">
+                <div class="table-card-header" onclick="document.getElementById('facturacionCard').classList.toggle('collapsed')">
+                    <div>
+                        <div class="chart-title" style="font-size:12px;">Factura Mensual</div>
+                        <div class="chart-sub">Proyección a 30 días</div>
+                    </div>
+                    <i class="ph ph-caret-down collapse-icon" style="color:var(--text-faint); font-size:14px;"></i>
+                </div>
+                <table class="bill-table">
+                    <tbody>
+                        <tr>
+                            <td style="font-size:11px;">Cobro Importación</td>
+                            <td style="text-align:right; font-family:monospace; font-size:10px;" id="tbKwhImp">0 kWh</td>
+                            <td style="text-align:right; font-weight:700; color:#dc2626; font-size:11px;" id="tbValImp">$0</td>
+                        </tr>
+                        <tr id="rowExp1">
+                            <td style="font-size:11px;">Beneficio Exp 1</td>
+                            <td style="text-align:right; font-family:monospace; font-size:10px;" id="tbKwhExp1">0 kWh</td>
+                            <td style="text-align:right; font-weight:700; color:var(--success); font-size:11px;" id="tbValExp1">-$0</td>
+                        </tr>
+                        <tr id="rowExp2">
+                            <td style="font-size:11px;">Beneficio Exp 2</td>
+                            <td style="text-align:right; font-family:monospace; font-size:10px;" id="tbKwhExp2">0 kWh</td>
+                            <td style="text-align:right; font-weight:700; color:var(--success); font-size:11px;" id="tbValExp2">-$0</td>
+                        </tr>
+                        <tr id="rowZeroExport" style="display:none;">
+                            <td colspan="3" style="text-align:center; padding:12px; color:var(--text-faint); font-size:10px; font-style:italic;">
+                                Modo Zero Export activo
+                            </td>
+                        </tr>
+                        <tr id="rowTotalPagar" class="total-row">
+                            <td style="font-size:11px;">TOTAL</td>
+                            <td></td>
+                            <td style="text-align:right; font-size:14px;" id="tbTotalFactura">$0</td>
+                        </tr>
+                        <tr id="rowSaldoFavor" class="saldo-row" style="display:none;">
+                            <td style="display:flex; align-items:center; gap:5px; font-size:11px;">
+                                <i class="ph ph-money" style="font-size:14px;"></i> SALDO A FAVOR
+                            </td>
+                            <td></td>
+                            <td style="text-align:right; font-size:14px;" id="tbSaldoFavor">$0</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </aside>
+    </div>
+</div>
+
+<!-- Modal Tarifas -->
+<div id="modalTarifas" class="modal-overlay">
+    <div class="modal-content">
+        <h3 style="font-weight:700; font-size:15px; margin:0 0 16px; display:flex; align-items:center; gap:8px;">
+            <i class="ph ph-currency-circle-dollar" style="font-size:20px; color:var(--accent-1);"></i>
+            Tarifas $COP/kWh
+        </h3>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+            <div>
+                <label class="label-mini">Importación (Afinia)</label>
+                <input type="number" id="t_imp" value="1150" class="input-light">
+            </div>
+            <div>
+                <label class="label-mini">Exportación 1 (Permuta)</label>
+                <input type="number" id="t_exp1" value="1150" class="input-light">
+            </div>
+            <div>
+                <label class="label-mini">Exportación 2 (Venta Libre)</label>
+                <input type="number" id="t_exp2" value="180" class="input-light">
+            </div>
+        </div>
+        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:8px;">
+            <button onclick="document.getElementById('modalTarifas').style.display='none'" class="btn btn-ghost">Cancelar</button>
+            <button onclick="guardarTarifas()" class="btn btn-primary">Aplicar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Proyectos -->
+<div id="modalProyectos" class="modal-overlay">
+    <div class="modal-content">
+        <h3 style="font-weight:700; font-size:15px; margin:0 0 16px; display:flex; align-items:center; gap:8px;">
+            <i class="ph ph-folder-open" style="font-size:20px; color:var(--accent-1);"></i>
+            Proyectos
+        </h3>
+        <div style="display:flex; gap:8px; margin-bottom:16px;">
+            <input type="text" id="nombreProyecto" placeholder="Nombre..." class="input-light" style="flex:1;">
+            <button class="btn btn-primary" onclick="guardarProyecto()">
+                <i class="ph ph-floppy-disk"></i>
+            </button>
+        </div>
+        <div style="max-height:280px; overflow-y:auto; border-top:1px solid var(--line); padding-top:12px;">
+            <div class="section-label">Proyectos guardados</div>
+            <div id="listaProyectos" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+        <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+            <button onclick="document.getElementById('modalProyectos').style.display='none'" class="btn btn-ghost">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Simulador (Herramienta Smart Energy) -->
+<div id="modalSimulador" class="modal-overlay">
+    <div class="modal-content modal-simulador">
+        <div class="sim-hero">
+            <div class="sim-hero-icon">
+                <i class="ph ph-calculator"></i>
+            </div>
+            <h3>Simulador Smart Energy</h3>
+            <p>Herramienta profesional de <strong>Smart Energy</strong> para dimensionar sistemas solares híbridos con baterías, conforme a la regulación CREG 174 de Colombia.</p>
+        </div>
+        <div class="sim-features">
+            <div class="sim-feature">
+                <div class="sim-feature-icon"><i class="ph ph-chart-line-up"></i></div>
+                <div class="sim-feature-text">
+                    <h4>Análisis horario</h4>
+                    <p>Simula el comportamiento del sistema hora por hora durante 24 horas, con curvas reales de generación y consumo.</p>
+                </div>
+            </div>
+            <div class="sim-feature">
+                <div class="sim-feature-icon"><i class="ph ph-battery-charging"></i></div>
+                <div class="sim-feature-text">
+                    <h4>Cálculo de baterías</h4>
+                    <p>Dimensiona el banco de baterías con DoD del 80% y simula cargas/descargas según el perfil de consumo.</p>
+                </div>
+            </div>
+            <div class="sim-feature">
+                <div class="sim-feature-icon"><i class="ph ph-currency-circle-dollar"></i></div>
+                <div class="sim-feature-text">
+                    <h4>Proyección financiera</h4>
+                    <p>Estima la factura mensual, el ahorro y el saldo a favor considerando tarifas de importación y exportación de energía.</p>
+                </div>
+            </div>
+            <div class="sim-feature">
+                <div class="sim-feature-icon"><i class="ph ph-sparkle"></i></div>
+                <div class="sim-feature-text">
+                    <h4>Escenarios inteligentes</h4>
+                    <p>Aplica configuraciones predefinidas (Económico, Balanceado, Autosuficiente, Off-Grid) o guarda tus propios proyectos.</p>
+                </div>
+            </div>
+        </div>
+        <div class="sim-footer">
+            <span class="sim-brand">Smart Energy · 2025</span>
+            <div style="display:flex; gap:8px;">
+                <button onclick="document.getElementById('modalSimulador').style.display='none'" class="btn btn-ghost">Cerrar</button>
+                <button onclick="document.getElementById('modalSimulador').style.display='none'; iniciarTour(true);" class="btn btn-primary">
+                    <i class="ph ph-play-circle"></i> Ver tutorial
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tour -->
+<div id="tourOverlay" class="tour-overlay">
+    <div class="tour-card">
+        <div style="width:52px; height:52px; border-radius:14px; background: var(--accent-grad); color:#fff; display:flex; align-items:center; justify-content:center; margin:0 auto 14px; font-size:26px; box-shadow: 0 8px 20px rgba(255,106,69,0.3);">
+            <i class="ph ph-sparkle"></i>
+        </div>
+        <h2 style="font-size:17px; font-weight:800; margin:0 0 8px; color:var(--text);" id="tourTitle">Bienvenido</h2>
+        <p style="font-size:12px; color:var(--text-soft); line-height:1.5; margin:0;" id="tourText"></p>
+        <div class="tour-step-indicator" id="tourDots"></div>
+        <div style="display:flex; justify-content:center; gap:8px;">
+            <button class="btn btn-ghost" onclick="cerrarTour()">Saltar</button>
+            <button class="btn btn-accent" onclick="siguientePaso()" id="tourNextBtn">Siguiente</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toasts -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+    const factoresGen = [0,0,0,0,0,0,0.070,0.339,0.591,0.828,0.967,1.003,1.002,0.964,0.842,0.564,0.281,0.036,0,0,0,0,0,0];
+    const horasDelDia = Array.from({length: 24}, (_, i) => `${i}:00`);
+    const POTENCIA_PANEL = 0.620;
+
+    function normalizar(arr) { const s = arr.reduce((a,b) => a+b, 0); return arr.map(x => x/s); }
+    const perfilesConsumo = {
+        'nocturno': normalizar([0.03,0.02,0.02,0.02,0.02,0.02,0.03,0.04,0.03,0.03,0.03,0.03,0.03,0.03,0.03,0.03,0.04,0.06,0.09,0.12,0.12,0.09,0.06,0.03]),
+        'diurno': normalizar([0.01,0.01,0.01,0.01,0.01,0.01,0.03,0.06,0.09,0.11,0.12,0.12,0.11,0.10,0.08,0.05,0.03,0.01,0.01,0.01,0.01,0.01,0.01,0.01]),
+        'mixto': normalizar([0.03,0.03,0.03,0.03,0.03,0.04,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.06,0.06,0.05,0.04,0.04,0.03])
+    };
+
+    const presets = {
+        'ac9': { n: 'Aire 9k BTU', p: 800, tramos: [{h1:18,h2:6}] },
+        'ac12': { n: 'Aire 12k BTU', p: 1200, tramos: [{h1:18,h2:6}] },
+        'ac18': { n: 'Aire 18k BTU', p: 1800, tramos: [{h1:18,h2:6}] },
+        'bomba': { n: 'Bomba 1HP', p: 750, tramos: [{h1:6,h2:8},{h1:17,h2:19}] },
+        'nevera': { n: 'Nevera', p: 150, tramos: [{h1:0,h2:0}] },
+        'lavadora': { n: 'Lavadora', p: 500, tramos: [{h1:9,h2:11}] },
+        'secadora': { n: 'Secadora', p: 2500, tramos: [{h1:14,h2:16}] },
+        'microondas': { n: 'Microondas', p: 1200, tramos: [{h1:7,h2:7},{h1:12,h2:12},{h1:19,h2:19}] },
+        'tv': { n: 'TV', p: 120, tramos: [{h1:19,h2:23}] },
+        'computador': { n: 'PC', p: 200, tramos: [{h1:8,h2:18}] },
+        'iluminacion': { n: 'Iluminación LED', p: 60, tramos: [{h1:18,h2:23}] },
+        'calentador': { n: 'Calentador', p: 1500, tramos: [{h1:5,h2:7}] },
+        'ev': { n: 'Cargador EV', p: 7400, tramos: [{h1:22,h2:6}] }
+    };
+
+    let equipos = [];
+    let chart;
+    let simulando = false;
+    let animLoop;
+    let proyectos = JSON.parse(localStorage.getItem('smartEnergy_proyectos') || '[]');
+    let tramosTemporales = [{ h1: 18, h2: 6 }];
+    let ultimoResultado = null;
+    let horaSeleccionada = null;
+
+    function formatearMoneda(v) { return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(v); }
+
+    function actualizarScrubber(inputId, fillId, min, max) {
+        const input = document.getElementById(inputId);
+        const fill = document.getElementById(fillId);
+        if (!input || !fill) return;
+        const val = parseFloat(input.value) || 0;
+        const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+        fill.style.width = pct + '%';
+    }
+
+    function onInputChange() { calcularTodo(); }
+
+    function abrirModal() { document.getElementById('modalTarifas').style.display = 'flex'; }
+    function abrirModalSimulador() { document.getElementById('modalSimulador').style.display = 'flex'; }
+    function guardarTarifas() { document.getElementById('modalTarifas').style.display = 'none'; calcularTodo(); }
+    function abrirModalProyectos() { document.getElementById('modalProyectos').style.display = 'flex'; renderizarListaProyectos(); }
+
+    function toggleEstrategia() {
+        const isVenta = document.getElementById('chkInyeccion').checked;
+        document.getElementById('lblModoFactura').innerText = isVenta ? 'Modo: Inyección' : 'Modo: Zero Export';
+        calcularTodo();
+    }
+
+    function toggleHoraDescarga() {
+        const chk = document.getElementById('chkHoraDescarga').checked;
+        document.getElementById('horaIniDescarga').disabled = !chk;
+        document.getElementById('horaFinDescarga').disabled = !chk;
+        calcularTodo();
+    }
+
+    function cargarPreset() {
+        const val = document.getElementById('eqPreset').value;
+        if(presets[val]) {
+            document.getElementById('eqNombre').value = presets[val].n;
+            document.getElementById('eqPotencia').value = presets[val].p;
+            tramosTemporales = JSON.parse(JSON.stringify(presets[val].tramos));
+            renderizarTramos();
+        }
+    }
+
+    function agregarTramo() { tramosTemporales.push({ h1: 0, h2: 0 }); renderizarTramos(); }
+    function eliminarTramo(idx) {
+        if (tramosTemporales.length <= 1) return;
+        tramosTemporales.splice(idx, 1);
+        renderizarTramos();
+    }
+    function actualizarTramo(idx, campo, valor) { tramosTemporales[idx][campo] = parseInt(valor) || 0; }
+    function renderizarTramos() {
+        const cont = document.getElementById('tramosContainer');
+        cont.innerHTML = '';
+        tramosTemporales.forEach((t, idx) => {
+            const div = document.createElement('div');
+            div.className = 'tramo-row';
+            div.innerHTML = `
+                <span class="lbl">DE</span>
+                <input type="number" min="0" max="23" value="${t.h1}" onchange="actualizarTramo(${idx}, 'h1', this.value)" class="input-light" style="width:40px;">
+                <span class="lbl">A</span>
+                <input type="number" min="0" max="23" value="${t.h2}" onchange="actualizarTramo(${idx}, 'h2', this.value)" class="input-light" style="width:40px;">
+                <button class="btn-mini danger" onclick="eliminarTramo(${idx})" style="margin-left:auto;">✕</button>
+            `;
+            cont.appendChild(div);
+        });
+    }
+
+    function agregarEquipo() {
+        const nombre = document.getElementById('eqNombre').value || 'Carga Extra';
+        const pot = parseFloat(document.getElementById('eqPotencia').value);
+        if(!pot) { toast('Ingresa potencia', 'warning', 'var(--warning)'); return; }
+        const tramos = tramosTemporales.map(t => ({ h1: t.h1, h2: t.h2 }));
+        equipos.push({ id: Date.now(), n: nombre, p: pot, tramos });
+        tramosTemporales = [{ h1: 18, h2: 6 }];
+        renderizarTramos();
+        document.getElementById('eqNombre').value = '';
+        document.getElementById('eqPotencia').value = '';
+        document.getElementById('eqPreset').value = 'custom';
+        renderizarLista();
+        calcularTodo();
+        toast(`Añadido: ${nombre}`, 'check-circle', 'var(--success)');
+    }
+
+    function eliminarEquipo(id) {
+        equipos = equipos.filter(e => e.id !== id);
+        renderizarLista();
+        calcularTodo();
+    }
+
+    function eliminarTramoDeEquipo(id, idx) {
+        const eq = equipos.find(e => e.id === id);
+        if (!eq) return;
+        if (eq.tramos.length <= 1) { eliminarEquipo(id); return; }
+        eq.tramos.splice(idx, 1);
+        renderizarLista();
+        calcularTodo();
+    }
+
+    function renderizarLista() {
+        const ul = document.getElementById('listaEquipos');
+        ul.innerHTML = '';
+        equipos.forEach(eq => {
+            const tramosHtml = eq.tramos.map((t, idx) =>
+                `<span class="badge-tramo">${t.h1}h-${t.h2}h <span class="x" onclick="eliminarTramoDeEquipo(${eq.id}, ${idx})">✕</span></span>`
+            ).join('');
+            ul.innerHTML += `<li>
+                <div class="equipo-card">
+                    <div class="head">
+                        <input type="text" class="name" value="${eq.n}" onchange="editarNombreInline(${eq.id}, this.value)">
+                        <div style="display:flex; gap:3px; align-items:center;">
+                            <input type="number" class="pot-edit" value="${eq.p}" onchange="editarPotenciaInline(${eq.id}, this.value)">
+                            <span class="pot">W</span>
+                            <button class="btn-mini danger" onclick="eliminarEquipo(${eq.id})">✕</button>
+                        </div>
+                    </div>
+                    <div>${tramosHtml}</div>
+                </div>
+            </li>`;
+        });
+    }
+
+    function editarNombreInline(id, valor) {
+        const eq = equipos.find(e => e.id === id);
+        if (!eq) return;
+        eq.n = valor.trim() || 'Carga Extra';
+        calcularTodo();
+    }
+    function editarPotenciaInline(id, valor) {
+        const eq = equipos.find(e => e.id === id);
+        if (!eq) return;
+        const p = parseFloat(valor);
+        if (!p || p <= 0) return;
+        eq.p = p;
+        calcularTodo();
+    }
+
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.style.display = 'none'; });
+    });
+
+    function getCurvaConsumo() {
+        let consumo = new Array(24).fill(0);
+        const kwhMes = parseFloat(document.getElementById('consumoMensualBase').value) || 0;
+        if (kwhMes > 0) {
+            const kwhDia = kwhMes / 30;
+            const tipo = document.getElementById('tipoPerfilBase').value;
+            for (let i=0; i<24; i++) consumo[i] += (kwhDia * perfilesConsumo[tipo][i]);
+        }
+        equipos.forEach(eq => {
+            const kw = eq.p / 1000;
+            eq.tramos.forEach(t => {
+                let h = t.h1;
+                if (h === t.h2) { consumo[h] += kw; }
+                else { while (h !== t.h2) { consumo[h] += kw; h = (h + 1) % 24; } }
+            });
+        });
+        return consumo;
+    }
+
+    function sugerirInversores(kwpObjetivo) {
+        const tech = document.getElementById('sysTecnologia').value;
+        const sec = document.getElementById('sysSector').value;
+        const fas = document.getElementById('sysFases').value;
+        let invDisponibles = [];
+        if (tech === 'ongrid') {
+            if (sec === 'residencial' || fas === 'bifasico') invDisponibles = [5, 6, 8, 10];
+            else invDisponibles = [20, 40, 50, 100];
+        } else {
+            if (sec === 'residencial' || fas === 'bifasico') invDisponibles = [5, 6, 8, 10, 12];
+            else invDisponibles = [12, 20, 50];
+        }
+        let mejorOpcion = { sum: Infinity, str: "" };
+        for (let cant = 1; cant <= 5; cant++) {
+            for (let v of invDisponibles) {
+                let total = cant * v;
+                if (total >= kwpObjetivo && total < mejorOpcion.sum) {
+                    mejorOpcion = { sum: total, str: `${cant}x ${v}kW` };
+                }
+            }
+        }
+        return mejorOpcion;
+    }
+
+    function autoDimensionar() {
+        let potenciaOptima = 0;
+        for (let p = 0.5; p <= 150; p += 0.5) {
+            let r = simular(p, false);
+            if (r.factura <= 0) { potenciaOptima = p; break; }
+        }
+        if (potenciaOptima > 0) {
+            let sugerencia = sugerirInversores(potenciaOptima);
+            document.getElementById('potenciaInversor').value = sugerencia.sum;
+            actualizarScrubber('potenciaInversor','fillPotencia',0,15);
+            document.getElementById('txtSugerencia').innerText = `${potenciaOptima.toFixed(1)} kW → ${sugerencia.str}`;
+        } else {
+            document.getElementById('txtSugerencia').innerText = 'No se alcanza $0';
+        }
+        calcularTodo();
+    }
+
+    function simular(potenciaInversorKW, updateUI = true) {
+        const consumo = getCurvaConsumo();
+        let generacionPura = factoresGen.map(f => f * potenciaInversorKW);
+        const tech = document.getElementById('sysTecnologia').value;
+        const isVenta = document.getElementById('chkInyeccion').checked;
+        const batTipoKwh = parseFloat(document.getElementById('batTipo').value);
+        const batCant = parseInt(document.getElementById('batCant').value);
+        const tieneBaterias = (tech === 'hibrido' && batTipoKwh > 0);
+        const forzarHoraDescarga = document.getElementById('chkHoraDescarga').checked;
+        const horaIniDescarga = parseInt(document.getElementById('horaIniDescarga').value) || 0;
+        const horaFinDescarga = parseInt(document.getElementById('horaFinDescarga').value) || 0;
+        const capNominal = tieneBaterias ? (batTipoKwh * batCant) : 0;
+        const minSocKwh = capNominal * 0.20;
+        const maxCapKwh = capNominal;
+        const maxChargeKw = 10.24 * batCant;
+        let initialSocKwh = minSocKwh;
+        let arrGen, arrCargaBat, arrDescBat, arrSOC;
+        let totGen = 0, totImp = 0, totIny = 0, totDescargaBat = 0, deficitOffGrid = 0;
+        let horasCargando = 0, horasDescargando = 0, totalCargaBat = 0;
+
+        for (let pass = 1; pass <= 2; pass++) {
+            let socKwh = initialSocKwh;
+            arrGen = new Array(24).fill(0);
+            arrCargaBat = new Array(24).fill(0);
+            arrDescBat = new Array(24).fill(0);
+            arrSOC = new Array(24).fill(0);
+            totGen = 0; totImp = 0; totIny = 0; totDescargaBat = 0; deficitOffGrid = 0;
+            horasCargando = 0; horasDescargando = 0; totalCargaBat = 0;
+
+            for (let i = 0; i < 24; i++) {
+                let genPotencial = generacionPura[i];
+                let cons = consumo[i];
+                let genReal = 0;
+                let balance = genPotencial - cons;
+                let permiteDescarga = true;
+                if (tieneBaterias && forzarHoraDescarga) {
+                    if (horaIniDescarga <= horaFinDescarga) {
+                        permiteDescarga = (i >= horaIniDescarga && i <= horaFinDescarga);
+                    } else {
+                        permiteDescarga = (i >= horaIniDescarga || i <= horaFinDescarga);
+                    }
+                }
+                if (balance > 0) {
+                    genReal = cons;
+                    let excedenteSolar = balance;
+                    let aCargarBat = 0;
+                    if (tieneBaterias && socKwh < maxCapKwh) {
+                        let espacio = maxCapKwh - socKwh;
+                        aCargarBat = Math.min(excedenteSolar, maxChargeKw, espacio);
+                        socKwh += aCargarBat;
+                        excedenteSolar -= aCargarBat;
+                        genReal += aCargarBat;
+                        arrCargaBat[i] = aCargarBat;
+                        if (aCargarBat > 0) { horasCargando++; totalCargaBat += aCargarBat; }
+                    }
+                    if (isVenta) { genReal += excedenteSolar; totIny += excedenteSolar; }
+                } else if (balance < 0) {
+                    genReal = genPotencial;
+                    let falta = cons - genPotencial;
+                    if (pass === 2) deficitOffGrid += falta;
+                    let aDescargarBat = 0;
+                    if (tieneBaterias && socKwh > minSocKwh && permiteDescarga) {
+                        let energiaDisponible = socKwh - minSocKwh;
+                        aDescargarBat = Math.min(falta, energiaDisponible, maxChargeKw);
+                        socKwh -= aDescargarBat;
+                        falta -= aDescargarBat;
+                        totDescargaBat += aDescargarBat;
+                        arrDescBat[i] = aDescargarBat;
+                        if (aDescargarBat > 0) horasDescargando++;
+                    }
+                    totImp += falta;
+                } else {
+                    genReal = genPotencial;
+                }
+                arrGen[i] = genReal;
+                totGen += genReal;
+                arrSOC[i] = tieneBaterias ? (socKwh / maxCapKwh) * 100 : 0;
+            }
+            initialSocKwh = socKwh;
+        }
+
+        const tImp = parseFloat(document.getElementById('t_imp').value);
+        const tExp1 = parseFloat(document.getElementById('t_exp1').value);
+        const tExp2 = parseFloat(document.getElementById('t_exp2').value);
+        let mesImp = totImp * 30;
+        let mesIny = totIny * 30;
+        let exp1 = 0, exp2 = 0;
+        if (isVenta) { exp1 = Math.min(mesIny, mesImp); exp2 = Math.max(0, mesIny - mesImp); }
+        let valImp = mesImp * tImp;
+        let valExp1 = exp1 * tExp1;
+        let valExp2 = exp2 * tExp2;
+        let factura = valImp - valExp1 - valExp2;
+        const consumoTotalMes = consumo.reduce((a,b)=>a+b, 0) * 30;
+        const facturaSinSistema = consumoTotalMes * tImp;
+        const kwpPaneles = potenciaInversorKW * 1.2;
+        const numPaneles = Math.round(kwpPaneles / POTENCIA_PANEL);
+
+        ultimoResultado = {
+            factura, facturaSinSistema,
+            arrGen: [...arrGen], consumo: [...consumo],
+            arrCargaBat: [...arrCargaBat], arrDescBat: [...arrDescBat],
+            arrSOC: [...arrSOC],
+            totGen, totImp, totIny, totDescargaBat,
+            mesImp, mesIny, exp1, exp2, valImp, valExp1, valExp2,
+            numPaneles, tieneBaterias, horasCargando, horasDescargando,
+            totalCargaBat, deficitOffGrid
+        };
+
+        if (updateUI) {
+            document.getElementById('lblProduccion').innerText = totGen.toFixed(1);
+            document.getElementById('lblImportado').innerText = totImp.toFixed(1);
+            document.getElementById('lblInyectado').innerText = totIny.toFixed(1);
+            document.getElementById('lblDescargaBat').innerText = totDescargaBat.toFixed(1);
+            document.getElementById('lblPaneles').innerText = numPaneles;
+            document.getElementById('lblKwpPaneles').innerText = (numPaneles * POTENCIA_PANEL).toFixed(1);
+
+            const socContainer = document.getElementById('socContainer');
+            if (tieneBaterias) {
+                socContainer.style.display = 'flex';
+                const socProm = arrSOC.reduce((a,b)=>a+b,0)/24;
+                document.getElementById('socBar').style.width = socProm + '%';
+                document.getElementById('socValue').innerText = socProm.toFixed(0) + '%';
+            } else { socContainer.style.display = 'none'; }
+
+            const boxOff = document.getElementById('boxOffGrid');
+            if (deficitOffGrid > 0) {
+                boxOff.style.display = 'flex';
+                document.getElementById('txtOffGrid').innerText = `Necesitas ${deficitOffGrid.toFixed(1)} kWh → Banco mín: ${(deficitOffGrid/0.8).toFixed(1)} kWh`;
+            } else { boxOff.style.display = 'none'; }
+
+            document.getElementById('tbKwhImp').innerText = mesImp.toFixed(1) + " kWh";
+            document.getElementById('tbValImp').innerText = formatearMoneda(valImp);
+            const trExp1 = document.getElementById('rowExp1');
+            const trExp2 = document.getElementById('rowExp2');
+            const trZero = document.getElementById('rowZeroExport');
+            if (isVenta) {
+                trExp1.style.display = 'table-row'; trExp2.style.display = 'table-row'; trZero.style.display = 'none';
+                document.getElementById('tbKwhExp1').innerText = exp1.toFixed(1) + " kWh";
+                document.getElementById('tbValExp1').innerText = "-" + formatearMoneda(valExp1);
+                document.getElementById('tbKwhExp2').innerText = exp2.toFixed(1) + " kWh";
+                document.getElementById('tbValExp2').innerText = "-" + formatearMoneda(valExp2);
+            } else {
+                trExp1.style.display = 'none'; trExp2.style.display = 'none'; trZero.style.display = 'table-row';
+            }
+            const trTotal = document.getElementById('rowTotalPagar');
+            const trSaldo = document.getElementById('rowSaldoFavor');
+            if (factura > 0) {
+                document.getElementById('tbTotalFactura').innerText = formatearMoneda(factura);
+                trTotal.style.display = 'table-row'; trSaldo.style.display = 'none';
+            } else {
+                document.getElementById('tbTotalFactura').innerText = "$0";
+                document.getElementById('tbSaldoFavor').innerText = formatearMoneda(Math.abs(factura));
+                trTotal.style.display = 'none'; trSaldo.style.display = 'table-row';
+            }
+
+            document.getElementById('compareOriginal').innerText = formatearMoneda(facturaSinSistema);
+            document.getElementById('compareConSistema').innerText = formatearMoneda(Math.max(0, factura));
+            const ahorro = facturaSinSistema - Math.max(0, factura);
+            document.getElementById('ahorroMensual').innerText = formatearMoneda(ahorro);
+            const cobertura = consumoTotalMes > 0 ? ((1 - totImp*30 / consumoTotalMes) * 100) : 0;
+            document.getElementById('coberturaPct').innerText = Math.max(0, cobertura).toFixed(1) + '%';
+
+            const maxPot = Math.max(potenciaInversorKW, ...consumo) + 0.5;
+            chart.options.scales.y.max = maxPot;
+            chart.data.datasets[0].data = arrGen;
+            chart.data.datasets[1].data = consumo;
+            chart.data.datasets[2].data = arrCargaBat;
+            chart.data.datasets[3].data = arrDescBat;
+            chart.data.datasets[2].hidden = !tieneBaterias;
+            chart.data.datasets[3].hidden = !tieneBaterias;
+            chart.data.datasets[4].data = arrSOC;
+            chart.data.datasets[4].hidden = !tieneBaterias;
+            chart.update();
+
+            actualizarNarrativa();
+            if (horaSeleccionada !== null) actualizarDetalleHora(horaSeleccionada);
+        }
+        return { factura, ...ultimoResultado };
+    }
+
+    function actualizarNarrativa() {
+        if (!ultimoResultado) return;
+        const r = ultimoResultado;
+        const consumoTotalMes = r.consumo.reduce((a,b)=>a+b, 0) * 30;
+        const cobertura = consumoTotalMes > 0 ? ((1 - r.totImp*30 / consumoTotalMes) * 100) : 0;
+        const ahorro = r.facturaSinSistema - Math.max(0, r.factura);
+        const potInv = parseFloat(document.getElementById('potenciaInversor').value) || 0;
+        const batCant = parseInt(document.getElementById('batCant').value) || 0;
+        const batTipo = parseFloat(document.getElementById('batTipo').value) || 0;
+        const batTotal = batTipo * batCant;
+        const isVenta = document.getElementById('chkInyeccion').checked;
+
+        let texto = `Con <strong>${potInv} kW</strong> de inversor`;
+        if (batTotal > 0) texto += `, <strong>${batTotal} kWh</strong> de batería`;
+        texto += ` y ${isVenta ? 'inyección <strong>activa</strong>' : 'modo <strong>Zero Export</strong>'}, `;
+        texto += `cubres el <span class="positive">${cobertura.toFixed(0)}%</span> de tu consumo. `;
+        texto += `Ahorras <span class="positive">${formatearMoneda(ahorro)}/mes</span>.`;
+
+        if (cobertura < 60) texto += ` Subir a <strong>${(potInv * 1.5).toFixed(1)} kW</strong> te acercaría al 85%.`;
+        else if (cobertura > 90 && batTotal > 0 && r.totIny * 30 > r.mesImp * 0.5) texto += ` Estás inyectando mucho — otra batería mejoraría el autoconsumo.`;
+        else if (cobertura > 80 && cobertura < 90) texto += ` Con <strong>1 batería más</strong> subirías al ~95%.`;
+        document.getElementById('narrativeText').innerHTML = texto;
+    }
+
+    function mostrarDetalleHora(idx) {
+        horaSeleccionada = idx;
+        document.getElementById('horaDetalle').innerText = `${idx}:00`;
+        document.getElementById('hourDetailPanel').classList.add('visible');
+        actualizarDetalleHora(idx);
+    }
+    function cerrarDetalleHora() {
+        horaSeleccionada = null;
+        document.getElementById('hourDetailPanel').classList.remove('visible');
+    }
+    function actualizarDetalleHora(idx) {
+        if (!ultimoResultado) return;
+        const r = ultimoResultado;
+        const gen = r.arrGen[idx];
+        const dem = r.consumo[idx];
+        const car = r.arrCargaBat[idx];
+        const desc = r.arrDescBat[idx];
+        const soc = r.arrSOC[idx];
+        const imp = Math.max(0, dem - gen - desc);
+        const iny = Math.max(0, gen - dem - car);
+        document.getElementById('hdGen').innerText = gen.toFixed(2) + ' kW';
+        document.getElementById('hdDem').innerText = dem.toFixed(2) + ' kW';
+        document.getElementById('hdCarga').innerText = car.toFixed(2) + ' kW';
+        document.getElementById('hdDesc').innerText = desc.toFixed(2) + ' kW';
+        document.getElementById('hdImp').innerText = imp.toFixed(2) + ' kW';
+        document.getElementById('hdIny').innerText = iny.toFixed(2) + ' kW';
+        document.getElementById('hdSoc').innerText = soc.toFixed(0) + '%';
+        let estado = '-', color = 'var(--text-faint)';
+        if (iny > 0.05) { estado = '☀ Inyecta'; color = 'var(--success)'; }
+        else if (imp > 0.05) { estado = '⚡ Importa'; color = 'var(--danger)'; }
+        else if (car > 0.05) { estado = '🔋 Carga'; color = 'var(--info)'; }
+        else if (desc > 0.05) { estado = '🔋 Descarga'; color = 'var(--info)'; }
+        else if (gen > 0.05) { estado = '✓ OK'; color = 'var(--success)'; }
+        document.getElementById('hdStatus').innerText = estado;
+        document.getElementById('hdStatus').style.color = color;
+    }
+
+    function activarDragGrafica() {
+        const canvas = document.getElementById('graficaSolar');
+        let dragging = false, startY = 0, startPot = 0;
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.shiftKey) {
+                dragging = true;
+                startY = e.clientY;
+                startPot = parseFloat(document.getElementById('potenciaInversor').value) || 0;
+                canvas.style.cursor = 'grabbing';
+            }
+        });
+        canvas.addEventListener('mousemove', (e) => {
+            if (!dragging) return;
+            const deltaY = startY - e.clientY;
+            const deltaPot = deltaY * 0.05;
+            let newPot = Math.max(0.5, Math.min(30, startPot + deltaPot));
+            document.getElementById('potenciaInversor').value = newPot.toFixed(1);
+            actualizarScrubber('potenciaInversor','fillPotencia',0,15);
+            calcularTodo();
+        });
+        canvas.addEventListener('mouseup', () => {
+            if (dragging) { dragging = false; canvas.style.cursor = 'default'; toast('Potencia ajustada', 'magic-wand', 'var(--accent-1)'); }
+        });
+        canvas.addEventListener('mouseleave', () => { dragging = false; canvas.style.cursor = 'default'; });
+    }
+
+    function aplicarEscenario(tipo) {
+        const escenarios = {
+            'economico': { pot: 3, bat: 0, cant: 1, tech: 'ongrid', iny: true },
+            'balanceado': { pot: 6, bat: 5.12, cant: 1, tech: 'hibrido', iny: true },
+            'autosuficiente': { pot: 10, bat: 10.24, cant: 2, tech: 'hibrido', iny: true },
+            'offgrid': { pot: 15, bat: 16.17, cant: 3, tech: 'hibrido', iny: false }
+        };
+        const e = escenarios[tipo];
+        if (!e) return;
+        document.getElementById('potenciaInversor').value = e.pot;
+        document.getElementById('batTipo').value = e.bat;
+        document.getElementById('batCant').value = e.cant;
+        document.getElementById('sysTecnologia').value = e.tech;
+        document.getElementById('chkInyeccion').checked = e.iny;
+        actualizarScrubber('potenciaInversor','fillPotencia',0,15);
+        toggleEstrategia();
+        calcularTodo();
+        toast(`Escenario: ${tipo}`, 'sparkle', 'var(--accent-1)');
+    }
+
+    function exportarPNG() {
+        const target = document.querySelector('.workspace');
+        if (!window.html2canvas) {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+            script.onload = () => generarPNG(target);
+            document.head.appendChild(script);
+        } else generarPNG(target);
+    }
+    function generarPNG(target) {
+        toast('Generando...', 'hourglass', 'var(--info)');
+        window.html2canvas(target, { backgroundColor: document.body.classList.contains('dark') ? '#0b1120' : '#f4f5f7', scale: 2 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `smart-energy-${Date.now()}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+            toast('Descargado', 'check-circle', 'var(--success)');
+        });
+    }
+
+    function guardarProyecto() {
+        const nombre = document.getElementById('nombreProyecto').value.trim();
+        if (!nombre) { toast('Escribe nombre', 'warning', 'var(--warning)'); return; }
+        const estado = {
+            consumoMensual: document.getElementById('consumoMensualBase').value,
+            perfil: document.getElementById('tipoPerfilBase').value,
+            sector: document.getElementById('sysSector').value,
+            tecnologia: document.getElementById('sysTecnologia').value,
+            fases: document.getElementById('sysFases').value,
+            potenciaInversor: document.getElementById('potenciaInversor').value,
+            batTipo: document.getElementById('batTipo').value,
+            batCant: document.getElementById('batCant').value,
+            inyeccion: document.getElementById('chkInyeccion').checked,
+            forzarHoraDescarga: document.getElementById('chkHoraDescarga').checked,
+            horaIniDescarga: document.getElementById('horaIniDescarga').value,
+            horaFinDescarga: document.getElementById('horaFinDescarga').value,
+            equipos: equipos,
+            tarifas: { imp: document.getElementById('t_imp').value, exp1: document.getElementById('t_exp1').value, exp2: document.getElementById('t_exp2').value }
+        };
+        const idx = proyectos.findIndex(p => p.nombre === nombre);
+        if (idx >= 0) proyectos[idx] = { nombre, ...estado };
+        else proyectos.push({ nombre, ...estado });
+        localStorage.setItem('smartEnergy_proyectos', JSON.stringify(proyectos));
+        renderizarListaProyectos();
+        toast('Guardado: ' + nombre, 'check-circle', 'var(--success)');
+    }
+
+    function cargarProyecto(nombre) {
+        const proyecto = proyectos.find(p => p.nombre === nombre);
+        if (!proyecto) return;
+        document.getElementById('consumoMensualBase').value = proyecto.consumoMensual || 450;
+        document.getElementById('tipoPerfilBase').value = proyecto.perfil || 'nocturno';
+        document.getElementById('sysSector').value = proyecto.sector || 'residencial';
+        document.getElementById('sysTecnologia').value = proyecto.tecnologia || 'ongrid';
+        document.getElementById('sysFases').value = proyecto.fases || 'bifasico';
+        document.getElementById('potenciaInversor').value = proyecto.potenciaInversor || 5;
+        document.getElementById('batTipo').value = proyecto.batTipo || '0';
+        document.getElementById('batCant').value = proyecto.batCant || 1;
+        document.getElementById('chkInyeccion').checked = proyecto.inyeccion !== undefined ? proyecto.inyeccion : true;
+        document.getElementById('chkHoraDescarga').checked = proyecto.forzarHoraDescarga || false;
+        document.getElementById('horaIniDescarga').value = proyecto.horaIniDescarga || 18;
+        document.getElementById('horaFinDescarga').value = proyecto.horaFinDescarga || 6;
+        document.getElementById('horaIniDescarga').disabled = !document.getElementById('chkHoraDescarga').checked;
+        document.getElementById('horaFinDescarga').disabled = !document.getElementById('chkHoraDescarga').checked;
+        if (proyecto.tarifas) {
+            document.getElementById('t_imp').value = proyecto.tarifas.imp || 1150;
+            document.getElementById('t_exp1').value = proyecto.tarifas.exp1 || 1150;
+            document.getElementById('t_exp2').value = proyecto.tarifas.exp2 || 180;
+        }
+        equipos = proyecto.equipos || [];
+        renderizarLista();
+        toggleFases();
+        toggleEstrategia();
+        actualizarScrubber('consumoMensualBase','fillConsumo',0,1500);
+        actualizarScrubber('potenciaInversor','fillPotencia',0,15);
+        calcularTodo();
+        document.getElementById('modalProyectos').style.display = 'none';
+        toast('Cargado: ' + nombre, 'check-circle', 'var(--success)');
+    }
+
+    function eliminarProyecto(nombre) {
+        if (!confirm('¿Eliminar "' + nombre + '"?')) return;
+        proyectos = proyectos.filter(p => p.nombre !== nombre);
+        localStorage.setItem('smartEnergy_proyectos', JSON.stringify(proyectos));
+        renderizarListaProyectos();
+    }
+
+    function renderizarListaProyectos() {
+        const container = document.getElementById('listaProyectos');
+        if (proyectos.length === 0) {
+            container.innerHTML = '<p style="font-size:11px; color:var(--text-faint); font-style:italic;">Sin proyectos</p>';
+            return;
+        }
+        container.innerHTML = proyectos.map(p => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:var(--panel-soft); border-radius:8px; border:1px solid var(--line);">
+                <span style="font-size:12px; font-weight:600; color:var(--text);">${p.nombre}</span>
+                <div style="display:flex; gap:5px;">
+                    <button class="btn btn-primary" style="padding:4px 10px; font-size:10px;" onclick="cargarProyecto('${p.nombre}')">Cargar</button>
+                    <button class="btn-mini danger" onclick="eliminarProyecto('${p.nombre}')">✕</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function toggleFases() {
+        const sec = document.getElementById('sysSector').value;
+        const div = document.getElementById('divFases');
+        if(sec === 'comercial') div.style.display = 'block';
+        else div.style.display = 'none';
+    }
+
+    function calcularTodo() { if(!simulando) { const inv = parseFloat(document.getElementById('potenciaInversor').value) || 0; simular(inv, true); } }
+
+    function animarSimulacion() {
+        if (simulando) return;
+        simulando = true;
+        const btn = document.getElementById('btnAnimar');
+        btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Simulando...`;
+        const p = parseFloat(document.getElementById('potenciaInversor').value) || 0;
+        const res = simular(p, false);
+        chart.options.scales.y.max = Math.max(p, ...res.consumo) + 0.5;
+        chart.data.datasets.forEach(ds => ds.data = []);
+        chart.update();
+        let frame = 0;
+        animLoop = setInterval(() => {
+            chart.data.datasets[0].data.push(res.arrGen[frame]);
+            chart.data.datasets[1].data.push(res.consumo[frame]);
+            chart.data.datasets[2].data.push(res.arrCargaBat[frame]);
+            chart.data.datasets[3].data.push(res.arrDescBat[frame]);
+            chart.data.datasets[4].data.push(res.arrSOC[frame]);
+            chart.update();
+            frame++;
+            if (frame >= 24) {
+                clearInterval(animLoop);
+                simulando = false;
+                btn.innerHTML = `<i class="ph ph-play-circle"></i> Animar`;
+            }
+        }, 280);
+    }
+
+    const tourSteps = [
+        { title: 'Bienvenido', text: 'Simulador solar híbrido con baterías. Todo cabe en una pantalla.' },
+        { title: 'Panel izquierdo', text: 'Configura consumo, sistema solar y baterías. Solo un bloque abierto a la vez.' },
+        { title: 'Centro dominante', text: 'La gráfica es el centro. Haz clic en cualquier hora para ver el detalle. Shift + arrastrar ajusta la potencia.' },
+        { title: 'Panel derecho', text: 'Resumen inteligente, comparación de ahorro y factura detallada.' },
+        { title: 'Escenarios rápidos', text: 'Prueba configuraciones predefinidas arriba de la gráfica. Guarda tus proyectos desde la barra superior.' }
+    ];
+    let tourIndex = 0;
+
+    function iniciarTour(forzar = false) {
+        if (!forzar && localStorage.getItem('smartEnergy_tourDone') === '1') return;
+        tourIndex = 0;
+        document.getElementById('tourOverlay').style.display = 'flex';
+        actualizarTour();
+    }
+    function actualizarTour() {
+        const step = tourSteps[tourIndex];
+        document.getElementById('tourTitle').innerText = step.title;
+        document.getElementById('tourText').innerText = step.text;
+        const dots = document.getElementById('tourDots');
+        dots.innerHTML = tourSteps.map((_, i) => `<div class="tour-dot ${i === tourIndex ? 'active' : ''}"></div>`).join('');
+        document.getElementById('tourNextBtn').innerText = tourIndex === tourSteps.length - 1 ? '¡Empezar!' : 'Siguiente';
+    }
+    function siguientePaso() {
+        tourIndex++;
+        if (tourIndex >= tourSteps.length) { cerrarTour(); return; }
+        actualizarTour();
+    }
+    function cerrarTour() {
+        document.getElementById('tourOverlay').style.display = 'none';
+        localStorage.setItem('smartEnergy_tourDone', '1');
+    }
+
+    function toast(msg, icon = 'check-circle', color = 'var(--success)') {
+        const cont = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.innerHTML = `<i class="ph ph-${icon}" style="color:${color}; font-size:15px;"></i><span>${msg}</span>`;
+        cont.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 2500);
+    }
+
+    function inicializarGrafica() {
+        if (localStorage.getItem('smartEnergy_dark') === '1') {
+            document.body.classList.add('dark');
+            document.getElementById('iconDark').className = 'ph ph-sun';
+        }
+
+        const ctx = document.getElementById('graficaSolar').getContext('2d');
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: horasDelDia,
+                datasets: [
+                    { label: 'Generación Solar (kW)', data: [], borderColor: '#ff6a45', backgroundColor: 'rgba(255, 106, 69, 0.15)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 0, order: 4 },
+                    { label: 'Demanda Casa (kW)', data: [], borderColor: '#0f172a', backgroundColor: 'transparent', borderDash: [4, 4], stepped: true, borderWidth: 1.5, pointRadius: 0, order: 3 },
+                    { label: 'Carga Batería (kW)', data: [], borderColor: '#22c55e', backgroundColor: 'rgba(34, 197, 94, 0.25)', fill: true, tension: 0.4, borderWidth: 1.5, pointRadius: 0, order: 2, hidden: true },
+                    { label: 'Descarga Batería (kW)', data: [], borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.25)', fill: true, tension: 0.4, borderWidth: 1.5, pointRadius: 0, order: 1, hidden: true },
+                    { label: 'SOC Batería (%)', data: [], borderColor: '#a855f7', backgroundColor: 'transparent', borderWidth: 1.5, borderDash: [2, 2], pointRadius: 0, order: 0, hidden: true, yAxisID: 'y1' }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                onClick: (evt, elements) => { if (elements.length > 0) mostrarDetalleHora(elements[0].index); },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { usePointStyle: true, font: { family: 'Inter', size: 10, weight: '600' }, boxWidth: 8, padding: 12, color: '#475569' }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15,23,42,0.95)',
+                        titleFont: { family: 'Inter', size: 12, weight: '700' },
+                        bodyFont: { family: 'Inter', size: 11 },
+                        padding: 12, cornerRadius: 8,
+                        displayColors: true, boxWidth: 8, boxHeight: 8, usePointStyle: true,
+                        callbacks: {
+                            afterBody: function(context) {
+                                const idx = context[0].dataIndex;
+                                if (ultimoResultado && ultimoResultado.arrSOC) {
+                                    return `\nSOC: ${ultimoResultado.arrSOC[idx].toFixed(0)}%`;
+                                }
+                                return '';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 9 }, color: '#94a3b8' } },
+                    y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Inter', size: 9 }, color: '#94a3b8' } },
+                    y1: { position: 'right', beginAtZero: true, max: 100, grid: { display: false }, ticks: { font: { family: 'Inter', size: 9 }, color: '#a855f7', callback: v => v + '%' } }
+                }
+            }
+        });
+
+        activarDragGrafica();
+        renderizarTramos();
+        renderizarLista();
+        toggleFases();
+        calcularTodo();
+        actualizarScrubber('consumoMensualBase','fillConsumo',0,1500);
+        actualizarScrubber('potenciaInversor','fillPotencia',0,15);
+        setTimeout(() => iniciarTour(false), 600);
+    }
+
+    window.onload = inicializarGrafica;
+</script>
+</body>
+</html>
