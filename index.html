@@ -14,52 +14,33 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
     <style>
-        /* ============================================
-           NOVOLT · Sistema de diseño minimalista
-           Basado en referencias: fondo off-white,
-           sidebar oscuro, tipografía limpia,
-           monocromático con acentos puntuales
-        ============================================ */
         :root {
-            /* Fondos off-white sutiles (no azulados) */
             --bg-app: #EFEFEE;
             --bg-panel: #F7F7F6;
             --bg-surface: #FFFFFF;
             --bg-hover: #E8E8E6;
             --bg-sidebar: #1A1A1A;
             --bg-sidebar-hover: #2A2A2A;
-
-            /* Texto */
             --text-primary: #1A1A1A;
             --text-secondary: #6B6B6B;
             --text-tertiary: #999999;
             --text-on-dark: #F5F5F4;
             --text-on-dark-muted: #7A7A7A;
-
-            /* Bordes */
             --border-hairline: rgba(0, 0, 0, 0.05);
             --border-strong: rgba(0, 0, 0, 0.10);
-
-            /* Sombras muy sutiles */
             --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.03);
             --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
             --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.06), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
             --shadow-lg: 0 12px 24px -6px rgba(0, 0, 0, 0.08), 0 4px 8px -2px rgba(0, 0, 0, 0.04);
-
-            /* Acento único, sutil */
             --accent: #1A1A1A;
             --accent-soft: #F0F0EF;
-
-            /* Estados: solo el dot, no la píldora entera */
             --dot-pendiente: #F59E0B;
             --dot-completo: #3B82F6;
             --dot-inscrito: #8B5CF6;
             --dot-conforme: #10B981;
             --dot-rechazado: #EF4444;
         }
-
         * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             background-color: var(--bg-app);
@@ -69,354 +50,90 @@
             letter-spacing: -0.011em;
             color: var(--text-primary);
         }
-
         .tabular { font-variant-numeric: tabular-nums; }
         h1, h2, h3 { letter-spacing: -0.02em; }
-
         ::-webkit-scrollbar { width: 5px; height: 5px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.10); border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.20); }
 
-        /* ============================================
-           SUPERFICIES
-        ============================================ */
-        .surface {
-            background-color: var(--bg-surface);
-            border-radius: 12px;
-            border: 1px solid var(--border-hairline);
-        }
+        .surface { background-color: var(--bg-surface); border-radius: 12px; border: 1px solid var(--border-hairline); }
+        .surface-panel { background-color: var(--bg-panel); border-radius: 14px; border: 1px solid var(--border-hairline); }
+        .surface-elevated { background-color: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: 14px; box-shadow: var(--shadow-sm); }
 
-        .surface-panel {
-            background-color: var(--bg-panel);
-            border-radius: 14px;
-            border: 1px solid var(--border-hairline);
-        }
-
-        .surface-elevated {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
-            border-radius: 14px;
-            box-shadow: var(--shadow-sm);
-        }
-
-        /* ============================================
-           BOTONES minimalistas (negro/blanco)
-        ============================================ */
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            font-size: 12px;
-            font-weight: 500;
-            letter-spacing: -0.005em;
-            padding: 7px 12px;
-            border-radius: 8px;
-            border: 1px solid var(--border-hairline);
-            background: var(--bg-surface);
-            color: var(--text-primary);
-            transition: all 0.12s ease;
-            cursor: pointer;
-            white-space: nowrap;
-            font-family: inherit;
-            box-shadow: var(--shadow-xs);
-        }
-        .btn:hover {
-            background: var(--bg-panel);
-            border-color: var(--border-strong);
-        }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 500; letter-spacing: -0.005em; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border-hairline); background: var(--bg-surface); color: var(--text-primary); transition: all 0.12s ease; cursor: pointer; white-space: nowrap; font-family: inherit; box-shadow: var(--shadow-xs); }
+        .btn:hover { background: var(--bg-panel); border-color: var(--border-strong); }
         .btn:active { transform: scale(0.98); }
         .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary { background: var(--accent); color: white; border-color: var(--accent); box-shadow: none; }
+        .btn-primary:hover { background: #2A2A2A; border-color: #2A2A2A; }
+        .btn-ghost { background: transparent; border-color: transparent; box-shadow: none; }
+        .btn-ghost:hover { background: var(--bg-hover); }
+        .btn-danger { background: transparent; color: #DC2626; border-color: transparent; }
+        .btn-danger:hover { background: #FEF2F2; border-color: rgba(220, 38, 38, 0.15); }
 
-        .btn-primary {
-            background: var(--accent);
-            color: white;
-            border-color: var(--accent);
-            box-shadow: none;
-        }
-        .btn-primary:hover {
-            background: #2A2A2A;
-            border-color: #2A2A2A;
-        }
-
-        .btn-ghost {
-            background: transparent;
-            border-color: transparent;
-            box-shadow: none;
-        }
-        .btn-ghost:hover {
-            background: var(--bg-hover);
-        }
-
-        .btn-danger {
-            background: transparent;
-            color: #DC2626;
-            border-color: transparent;
-        }
-        .btn-danger:hover {
-            background: #FEF2F2;
-            border-color: rgba(220, 38, 38, 0.15);
-        }
-
-        /* ============================================
-           INPUTS
-        ============================================ */
-        .input {
-            width: 100%;
-            background: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
-            border-radius: 8px;
-            padding: 8px 12px;
-            font-size: 13px;
-            color: var(--text-primary);
-            transition: all 0.12s ease;
-            outline: none;
-            font-family: inherit;
-        }
-        .input:focus {
-            border-color: rgba(0, 0, 0, 0.2);
-            box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.04);
-        }
+        .input { width: 100%; background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: 8px; padding: 8px 12px; font-size: 13px; color: var(--text-primary); transition: all 0.12s ease; outline: none; font-family: inherit; }
+        .input:focus { border-color: rgba(0, 0, 0, 0.2); box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.04); }
         .input::placeholder { color: var(--text-tertiary); }
         textarea.input { resize: vertical; min-height: 70px; }
 
-        /* ============================================
-           PILLS solo para estados activos (no saturadas)
-        ============================================ */
-        .pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 10px;
-            font-weight: 500;
-            letter-spacing: 0.01em;
-            padding: 3px 8px;
-            border-radius: 9999px;
-            background: var(--bg-panel);
-            color: var(--text-secondary);
-            border: 1px solid var(--border-hairline);
-            white-space: nowrap;
-        }
-
-        .status-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
+        .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 500; letter-spacing: 0.01em; padding: 3px 8px; border-radius: 9999px; background: var(--bg-panel); color: var(--text-secondary); border: 1px solid var(--border-hairline); white-space: nowrap; }
+        .status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
         .status-dot.pendiente { background: var(--dot-pendiente); }
         .status-dot.completo  { background: var(--dot-completo); }
         .status-dot.inscrito  { background: var(--dot-inscrito); }
         .status-dot.conforme  { background: var(--dot-conforme); }
         .status-dot.rechazado { background: var(--dot-rechazado); }
 
-        /* ============================================
-           BADGE para notificaciones
-        ============================================ */
-        .badge {
-            position: absolute;
-            top: -4px;
-            right: -4px;
-            min-width: 16px;
-            height: 16px;
-            padding: 0 4px;
-            border-radius: 9999px;
-            background: #DC2626;
-            color: white;
-            font-size: 9px;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            line-height: 1;
-            border: 1.5px solid var(--bg-sidebar);
-        }
+        .badge { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 9999px; background: #DC2626; color: white; font-size: 9px; font-weight: 600; display: flex; align-items: center; justify-content: center; line-height: 1; border: 1.5px solid var(--bg-sidebar); }
+        .badge-inline { position: relative; top: 0; right: 0; border: none; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 5px; border-radius: 9999px; background: #DC2626; color: white; font-size: 9px; font-weight: 600; line-height: 1; }
 
-        /* ============================================
-           SIDEBAR OSCURO minimalista
-        ============================================ */
-        .sidebar-dark {
-            background: var(--bg-sidebar);
-            border-right: 1px solid rgba(255, 255, 255, 0.04);
-        }
-
-        .nav-btn {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 2px;
-            border-radius: 10px;
-            transition: all 0.12s ease;
-            color: var(--text-on-dark-muted);
-            border: 1px solid transparent;
-            cursor: pointer;
-            background: transparent;
-            width: 42px;
-            height: 42px;
-        }
-        .nav-btn:hover {
-            color: var(--text-on-dark);
-            background: var(--bg-sidebar-hover);
-        }
-        .nav-btn.active {
-            background: var(--bg-sidebar-hover);
-            color: var(--text-on-dark);
-            border-color: rgba(255, 255, 255, 0.06);
-        }
+        .sidebar-dark { background: var(--bg-sidebar); border-right: 1px solid rgba(255, 255, 255, 0.04); }
+        .nav-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 10px; transition: all 0.12s ease; color: var(--text-on-dark-muted); border: 1px solid transparent; cursor: pointer; background: transparent; width: 42px; height: 42px; }
+        .nav-btn:hover { color: var(--text-on-dark); background: var(--bg-sidebar-hover); }
+        .nav-btn.active { background: var(--bg-sidebar-hover); color: var(--text-on-dark); border-color: rgba(255, 255, 255, 0.06); }
         .nav-btn.active i { color: var(--text-on-dark); }
 
-        /* ============================================
-           PANEL DE BANDEJA (gris panel claro)
-        ============================================ */
-        .inbox-panel {
-            background: var(--bg-panel);
-            border-right: 1px solid var(--border-hairline);
-        }
+        .inbox-panel { background: var(--bg-panel); border-right: 1px solid var(--border-hairline); }
 
-        /* ============================================
-           ITEMS DE LISTA
-        ============================================ */
-        .list-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px 10px;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.12s ease;
-            font-size: 13px;
-            color: var(--text-primary);
-            border: 1px solid transparent;
-        }
-        .list-item:hover {
-            background: var(--bg-hover);
-        }
-        .list-item.active {
-            background: var(--bg-surface);
-            border-color: var(--border-hairline);
-            box-shadow: var(--shadow-xs);
-        }
-        .list-item .count {
-            margin-left: auto;
-            font-size: 11px;
-            color: var(--text-tertiary);
-            font-variant-numeric: tabular-nums;
-        }
+        .list-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; transition: all 0.12s ease; font-size: 13px; color: var(--text-primary); border: 1px solid transparent; }
+        .list-item:hover { background: var(--bg-hover); }
+        .list-item.active { background: var(--bg-surface); border-color: var(--border-hairline); box-shadow: var(--shadow-xs); }
 
-        /* ============================================
-           CHAT
-        ============================================ */
-        .chat-bubble-me {
-            background: var(--accent);
-            color: white;
-            border-radius: 12px 12px 4px 12px;
-        }
-        .chat-bubble-other {
-            background: var(--bg-surface);
-            color: var(--text-primary);
-            border: 1px solid var(--border-hairline);
-            border-radius: 12px 12px 12px 4px;
-        }
-        .chat-bubble-system {
-            background: transparent;
-            color: var(--text-tertiary);
-            font-size: 10px;
-            padding: 3px 8px;
-            border-radius: 999px;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            font-weight: 500;
-        }
+        .chat-bubble-me { background: var(--accent); color: white; border-radius: 12px 12px 4px 12px; }
+        .chat-bubble-other { background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-hairline); border-radius: 12px 12px 12px 4px; }
+        .chat-bubble-system { background: transparent; color: var(--text-tertiary); font-size: 10px; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; }
 
-        /* ============================================
-           ANIMACIONES
-        ============================================ */
         .fade-in { animation: fadeIn 0.25s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
         .toast-enter { animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
         @keyframes slideInRight { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
-        /* ============================================
-           TIMELINE
-        ============================================ */
-        .timeline-step {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px 10px;
-            border-radius: 8px;
-            transition: all 0.15s ease;
-        }
+        .timeline-step { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; transition: all 0.15s ease; }
         .timeline-step.done { background: rgba(16, 185, 129, 0.06); }
         .timeline-step.active { background: rgba(59, 130, 246, 0.08); }
         .timeline-step.pending { opacity: 0.5; }
-        .timeline-dot {
-            width: 20px; height: 20px;
-            border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 10px;
-            flex-shrink: 0;
-        }
+        .timeline-dot { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0; }
         .timeline-step.done .timeline-dot { background: var(--dot-conforme); color: white; }
         .timeline-step.active .timeline-dot { background: var(--dot-completo); color: white; }
         .timeline-step.pending .timeline-dot { background: rgba(0,0,0,0.08); color: var(--text-tertiary); }
 
-        /* ============================================
-           ROW STREAK (documentos rechazados)
-        ============================================ */
-        .row-striped {
-            background-image: repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(0,0,0,0.02) 4px, rgba(0,0,0,0.02) 8px);
-        }
+        .row-striped { background-image: repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(0,0,0,0.02) 4px, rgba(0,0,0,0.02) 8px); }
 
-        /* ============================================
-           MODAL
-        ============================================ */
-        .modal-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(26, 26, 26, 0.4);
-            backdrop-filter: blur(4px);
-            z-index: 60;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            animation: fadeIn 0.15s ease;
-        }
-        .modal-content {
-            background: var(--bg-surface);
-            border-radius: 16px;
-            box-shadow: var(--shadow-lg);
-            max-width: 620px;
-            width: 100%;
-            max-height: 90vh;
-            overflow-y: auto;
-            animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            border: 1px solid var(--border-hairline);
-        }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(26, 26, 26, 0.4); backdrop-filter: blur(4px); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn 0.15s ease; }
+        .modal-content { background: var(--bg-surface); border-radius: 16px; box-shadow: var(--shadow-lg); max-width: 620px; width: 100%; max-height: 90vh; overflow-y: auto; animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); border: 1px solid var(--border-hairline); }
         @keyframes modalIn { from { transform: scale(0.97); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-        /* ============================================
-           BACKGROUND PERSONALIZADO
-        ============================================ */
         body.custom-bg { background-size: cover; background-position: center; background-attachment: fixed; }
         body.custom-bg::before { content: ''; position: fixed; inset: 0; background: rgba(20, 20, 20, 0.5); z-index: -1; }
         body.custom-bg .inbox-panel, body.custom-bg main { background: rgba(247, 247, 246, 0.92); backdrop-filter: blur(8px); }
 
-        /* Empty state */
-        .empty-state {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 40px 20px;
-            color: var(--text-tertiary);
-            text-align: center;
-        }
+        .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 40px 20px; color: var(--text-tertiary); text-align: center; }
+
+        /* Botón de chat en la lista de bitácora */
+        .chat-list-btn { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; cursor: pointer; transition: all 0.12s ease; border: 1px solid transparent; background: transparent; font-family: inherit; }
+        .chat-list-btn:hover { background: var(--bg-hover); }
+        .chat-list-btn.active { background: var(--bg-surface); border-color: var(--border-hairline); box-shadow: var(--shadow-xs); }
     </style>
 </head>
 <body class="h-screen w-full flex">
@@ -441,8 +158,7 @@
                         <label class="block text-[11px] font-medium mb-1.5" style="color: var(--text-secondary);">Contraseña</label>
                         <input type="password" id="loginPassword" required placeholder="••••••••" class="input">
                     </div>
-                    <div id="loginError" class="hidden text-[11px] rounded-lg p-2.5 flex items-start gap-2"
-                         style="background: #FEF2F2; color: #991B1B; border: 1px solid rgba(153,27,27,0.12);">
+                    <div id="loginError" class="hidden text-[11px] rounded-lg p-2.5 flex items-start gap-2" style="background: #FEF2F2; color: #991B1B; border: 1px solid rgba(153,27,27,0.12);">
                         <i class="ph ph-warning-circle text-[14px] flex-shrink-0 mt-0.5"></i>
                         <span id="loginErrorText"></span>
                     </div>
@@ -462,17 +178,13 @@
     <!-- APP -->
     <div id="appContainer" class="hidden h-screen w-full flex">
 
-        <!-- SIDEBAR OSCURO -->
         <aside class="sidebar-dark w-[64px] flex flex-col items-center py-4 z-20 flex-shrink-0">
             <div class="mb-5 flex items-center justify-center">
-                <div id="sidebarLogoContainer" class="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center"
-                     style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);">
+                <div id="sidebarLogoContainer" class="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);">
                     <img id="sidebarLogo" src="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png" alt="Novolt" class="w-full h-full object-contain">
                 </div>
             </div>
-
             <nav class="flex flex-col gap-1 w-full px-2 items-center" id="mainNav"></nav>
-
             <div class="mt-auto flex flex-col gap-1">
                 <button onclick="openSettingsModal()" class="nav-btn" title="Personalización">
                     <i class="ph ph-gear-six text-[16px]"></i>
@@ -483,12 +195,10 @@
             </div>
         </aside>
 
-        <!-- BANDEJA -->
         <aside class="inbox-panel w-[280px] flex flex-col h-full flex-shrink-0">
             <div class="px-4 pt-5 pb-3">
                 <div class="flex items-center gap-2.5 mb-4">
-                    <div id="userAvatar" class="w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-semibold text-white flex-shrink-0"
-                         style="background: var(--bg-sidebar);">--</div>
+                    <div id="userAvatar" class="w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-semibold text-white flex-shrink-0" style="background: var(--bg-sidebar);">--</div>
                     <div class="min-w-0">
                         <p id="userName" class="text-[12px] font-semibold truncate" style="color: var(--text-primary);">--</p>
                         <p id="userRoleLabel" class="text-[10px]" style="color: var(--text-tertiary);">--</p>
@@ -499,17 +209,14 @@
                     <input type="text" id="searchInput" oninput="renderProjectList()" placeholder="Buscar..." class="input" style="padding: 7px 10px 7px 32px; font-size: 12px; background: var(--bg-surface);">
                 </div>
             </div>
-
             <div class="px-3 pb-2">
                 <p class="text-[10px] font-medium uppercase tracking-[0.08em] px-2 mb-1.5" style="color: var(--text-tertiary);">Proyectos</p>
             </div>
             <div class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5" id="inboxList"></div>
         </aside>
 
-        <!-- WORKSPACE -->
         <main class="flex-1 h-full overflow-y-auto relative" style="background: var(--bg-app);" id="workspace"></main>
 
-        <!-- IA -->
         <div class="fixed bottom-5 right-5 z-40">
             <button onclick="toggleAI()" class="btn btn-primary" style="width: 42px; height: 42px; padding: 0; border-radius: 999px;">
                 <i class="ph ph-sparkle text-[16px]"></i>
@@ -591,11 +298,12 @@
         let currentUserName = null;
         let currentUserConfig = null;
         let activeProjectId = null;
-        let viewMode = 'inbox';  // inbox | incidencias | bitacora | biblioteca | create | metrics
+        let viewMode = 'inbox';
         let proyectos = [];
         let incidenciasPorProyecto = {};
         let bibliotecaItems = [];
         let activeIncidenciaId = null;
+        let bitacoraProjectId = null; // Chat abierto en bitácora
 
         // ============================================
         // AUTH
@@ -633,7 +341,7 @@
         async function hacerLogout() {
             await db.auth.signOut();
             currentUser = null; currentUserEmail = null; currentUserId = null; currentUserName = null;
-            currentUserConfig = null; activeProjectId = null; activeIncidenciaId = null; proyectos = [];
+            currentUserConfig = null; activeProjectId = null; activeIncidenciaId = null; bitacoraProjectId = null; proyectos = [];
             document.body.style.backgroundImage = '';
             document.body.classList.remove('custom-bg');
             document.getElementById('appContainer').classList.add('hidden');
@@ -860,7 +568,7 @@
         }
 
         // ============================================
-        // TOTALES globales para badges
+        // Badges totales
         // ============================================
         function totalNoLeidos() {
             return proyectos.reduce((s, p) => s + (p.mensajesNoLeidos || 0), 0);
@@ -870,7 +578,7 @@
         }
 
         // ============================================
-        // NAV con badges
+        // NAV
         // ============================================
         function renderNav() {
             const nav = document.getElementById('mainNav');
@@ -881,7 +589,7 @@
             nav.innerHTML = `
                 <button onclick="setView('inbox')" class="nav-btn ${isActive('inbox')}" title="Proyectos">
                     <i class="ph ph-house text-[16px]"></i>
-                    ${unread > 0 ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : ''}
+                    ${unread > 0 && viewMode !== 'bitacora' ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : ''}
                 </button>
                 <button onclick="setView('bitacora')" class="nav-btn ${isActive('bitacora')}" title="Bitácora">
                     <i class="ph ph-chat-circle-dots text-[16px]"></i>
@@ -958,7 +666,7 @@
                             class="list-item w-full text-left ${isActive ? 'active' : ''}">
                         <span class="status-dot ${statusDotClass(p.estadoGeneral)}"></span>
                         <span class="flex-1 min-w-0 truncate text-[12px] font-medium" style="color: var(--text-primary);">${p.nombreProyecto}</span>
-                        ${p.mensajesNoLeidos > 0 ? `<span class="badge" style="position: relative; top: 0; right: 0;">${p.mensajesNoLeidos}</span>` : ''}
+                        ${p.mensajesNoLeidos > 0 ? `<span class="badge-inline">${p.mensajesNoLeidos}</span>` : ''}
                         ${incsAbiertas > 0 ? `<i class="ph ph-warning-circle text-[12px]" style="color: #DC2626;"></i>` : ''}
                     </button>
                 `;
@@ -966,21 +674,36 @@
         }
 
         // ============================================
-        // VISTA: BITÁCORA (chat por proyecto, fuera del workspace)
+        // VISTA: BITÁCORA (con fix del bug)
         // ============================================
+        function seleccionarChatBitacora(id) {
+            // Cambia el chat activo SIN salir de la vista de bitácora
+            bitacoraProjectId = id;
+            activeProjectId = id;
+            renderBitacoraView();
+            marcarMensajesLeidos(id);
+        }
+
         function renderBitacoraView() {
             const workspace = document.getElementById('workspace');
             const visibles = proyectos.filter(p => currentUser === 'admin' || p.cliente === currentUser);
 
             if (visibles.length === 0) {
-                workspace.innerHTML = `<div class="empty-state"><i class="ph ph-chat-circle-dots text-[32px] opacity-40"></i><p class="text-[12px]">No hay proyectos</p></div>`;
+                workspace.innerHTML = `<div class="empty-state" style="height: 100%;"><i class="ph ph-chat-circle-dots text-[32px] opacity-40"></i><p class="text-[12px]">No hay proyectos</p></div>`;
                 return;
             }
 
-            // Seleccionar el primer proyecto con mensajes no leídos, o el primero
-            let p = visibles.find(x => x.mensajesNoLeidos > 0) || visibles[0];
-            if (activeProjectId && visibles.find(v => v.id === activeProjectId)) {
+            // Determinar qué chat mostrar
+            let p = null;
+            if (bitacoraProjectId && visibles.find(v => v.id === bitacoraProjectId)) {
+                p = visibles.find(v => v.id === bitacoraProjectId);
+            } else if (activeProjectId && visibles.find(v => v.id === activeProjectId)) {
                 p = visibles.find(v => v.id === activeProjectId);
+                bitacoraProjectId = p.id;
+            } else {
+                // Primer proyecto con no leídos, o el primero
+                p = visibles.find(x => x.mensajesNoLeidos > 0) || visibles[0];
+                bitacoraProjectId = p.id;
             }
 
             const chatHtml = (p.chat || []).map(msg => {
@@ -996,7 +719,7 @@
 
             workspace.innerHTML = `
             <div class="h-full flex">
-                <!-- Lista lateral de chats -->
+                <!-- Lista lateral de conversaciones -->
                 <div class="w-[300px] flex-shrink-0 h-full overflow-y-auto p-3" style="border-right: 1px solid var(--border-hairline); background: var(--bg-panel);">
                     <div class="flex items-center justify-between px-2 mb-3">
                         <h2 class="text-[12px] font-semibold uppercase tracking-[0.08em]" style="color: var(--text-tertiary);">Conversaciones</h2>
@@ -1004,13 +727,14 @@
                     </div>
                     ${visibles.map(proj => {
                         const last = proj.chat.filter(c => c.sender !== 'sistema').slice(-1)[0];
+                        const isActive = proj.id === p.id;
                         return `
-                            <button onclick="seleccionarProyecto(${proj.id})"
-                                    class="list-item w-full text-left ${proj.id === p.id ? 'active' : ''}">
+                            <button onclick="seleccionarChatBitacora(${proj.id})"
+                                    class="chat-list-btn ${isActive ? 'active' : ''}">
                                 <div class="flex flex-col min-w-0 flex-1">
                                     <div class="flex items-center gap-2 mb-0.5">
                                         <span class="text-[12px] font-medium truncate" style="color: var(--text-primary);">${proj.nombreProyecto}</span>
-                                        ${proj.mensajesNoLeidos > 0 ? `<span class="badge" style="position: relative; top: 0; right: 0;">${proj.mensajesNoLeidos}</span>` : ''}
+                                        ${proj.mensajesNoLeidos > 0 ? `<span class="badge-inline">${proj.mensajesNoLeidos}</span>` : ''}
                                     </div>
                                     <span class="text-[10px] truncate" style="color: var(--text-tertiary);">${last ? (last.sender === 'admin' ? 'Admin: ' : 'Cliente: ') + last.text : 'Sin mensajes'}</span>
                                 </div>
@@ -1020,13 +744,13 @@
                 </div>
 
                 <!-- Panel del chat -->
-                <div class="flex-1 flex flex-col h-full">
-                    <div class="px-6 py-4 flex items-center justify-between" style="border-bottom: 1px solid var(--border-hairline); background: var(--bg-surface);">
-                        <div class="min-w-0">
+                <div class="flex-1 flex flex-col h-full min-w-0">
+                    <div class="px-6 py-4 flex items-center justify-between gap-3" style="border-bottom: 1px solid var(--border-hairline); background: var(--bg-surface);">
+                        <div class="min-w-0 flex-1">
                             <h1 class="text-[15px] font-semibold tracking-tight truncate" style="color: var(--text-primary);">${p.nombreProyecto}</h1>
-                            <p class="text-[11px]" style="color: var(--text-tertiary);">${p.cliente.replace('kr', 'KR ')} · ${p.servicios.join(' · ')}</p>
+                            <p class="text-[11px] truncate" style="color: var(--text-tertiary);">${p.cliente.replace('kr', 'KR ')} · ${p.servicios.join(' · ')}</p>
                         </div>
-                        <button onclick="seleccionarProyectoYVolver(${p.id})" class="btn">
+                        <button onclick="seleccionarProyectoYVolver(${p.id})" class="btn flex-shrink-0">
                             <i class="ph ph-arrow-square-out text-[13px]"></i> Ver proyecto
                         </button>
                     </div>
@@ -1047,7 +771,7 @@
                 if (box) box.scrollTop = box.scrollHeight;
             }, 50);
 
-            // Marcar mensajes como leídos
+            // Marcar mensajes como leídos del chat activo
             marcarMensajesLeidos(p.id);
         }
 
@@ -1065,23 +789,28 @@
             await agregarMensaje(pId, input.value.trim());
             input.value = '';
             await cargarProyectos();
+            renderNav();
             renderBitacoraView();
         }
 
         async function marcarMensajesLeidos(pId) {
             const p = proyectos.find(x => x.id === pId);
             if (!p) return;
+            let hayCambios = false;
             for (const msg of p.chat) {
                 if (msg.sender === currentUser || msg.sender === 'sistema') continue;
                 const leidoPor = msg.leido_por || [];
                 if (!leidoPor.includes(currentUser)) {
                     leidoPor.push(currentUser);
                     await db.from('chat').update({ leido_por: leidoPor }).eq('id', msg._dbId);
+                    hayCambios = true;
                 }
             }
-            await cargarProyectos();
-            renderNav();
-            renderProjectList();
+            if (hayCambios) {
+                await cargarProyectos();
+                renderNav();
+                renderProjectList();
+            }
         }
 
         // ============================================
@@ -1196,11 +925,8 @@
 
         function filterBiblioteca(cat) {
             document.querySelectorAll('#bibCategoria .btn').forEach(b => {
-                if (b.dataset.cat === cat) {
-                    b.classList.add('btn-primary');
-                } else {
-                    b.classList.remove('btn-primary');
-                }
+                if (b.dataset.cat === cat) b.classList.add('btn-primary');
+                else b.classList.remove('btn-primary');
             });
             const grid = document.getElementById('bibGrid');
             if (!grid) return;
@@ -1290,7 +1016,7 @@
         }
 
         // ============================================
-        // WORKSPACE de proyecto (sin chat, sin incidencias inline)
+        // WORKSPACE de proyecto
         // ============================================
         function renderWorkspace() {
             const workspace = document.getElementById('workspace');
@@ -1316,7 +1042,6 @@
 
             let html = `
             <div class="max-w-[1100px] mx-auto p-7 fade-in pb-16">
-                <!-- Header -->
                 <div class="flex justify-between items-start pb-5 gap-4 mb-6" style="border-bottom: 1px solid var(--border-hairline);">
                     <div class="min-w-0">
                         <div class="flex items-center gap-2 mb-2 flex-wrap">
@@ -1331,9 +1056,9 @@
                         <p class="text-[11.5px]" style="color: var(--text-tertiary);">${p.servicios.join(' · ')} · Creado ${p.fechaCreacion}</p>
                     </div>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
-                        <button onclick="setView('bitacora'); activeProjectId=${p.id};" class="btn">
+                        <button onclick="bitacoraProjectId=${p.id}; setView('bitacora');" class="btn">
                             <i class="ph ph-chat-circle-dots text-[13px]"></i> Bitácora
-                            ${p.mensajesNoLeidos > 0 ? `<span class="badge" style="position: relative; top: 0; right: 0;">${p.mensajesNoLeidos}</span>` : ''}
+                            ${p.mensajesNoLeidos > 0 ? `<span class="badge-inline">${p.mensajesNoLeidos}</span>` : ''}
                         </button>
                         <button onclick="openIncidenciaModal(${p.id})" class="btn">
                             <i class="ph ph-warning-circle text-[13px]"></i> Incidencia
@@ -1364,7 +1089,6 @@
                     </div>
                 </div>
 
-                <!-- Progreso -->
                 <div class="surface-elevated p-4 mb-6">
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-[11.5px] font-medium" style="color: var(--text-secondary);">Progreso documental</span>
@@ -1448,7 +1172,7 @@
                         <button onclick="solicitarAccesoDrive().then(()=>renderWorkspace()).catch(()=>showToast('No se pudo conectar','error'))" class="btn btn-primary" style="padding: 6px 12px;">Conectar</button>
                     </div>
                     ` : ''}
-                    <div class="surface-elevated divide-y" style="--tw-divide-opacity: 1; border-color: var(--border-hairline);">
+                    <div class="surface-elevated divide-y" style="border-color: var(--border-hairline);">
                         ${p.documentos.map(doc => {
                             const esMiResp = (isAdmin && doc.responsable === 'admin') || (!isAdmin && doc.responsable === 'cliente');
                             const iconColor = doc.estado === 'aprobado' ? 'var(--dot-conforme)' : (doc.estado === 'subido' ? 'var(--dot-pendiente)' : (doc.estado === 'rechazado' ? 'var(--dot-rechazado)' : 'var(--text-tertiary)'));
