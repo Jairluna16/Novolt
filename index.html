@@ -888,7 +888,7 @@
         }
 
         // ============================================
-        // NAV (con botón SIMULADOR)
+        // NAV
         // ============================================
         function renderNav() {
             const nav = document.getElementById('mainNav');
@@ -2548,7 +2548,7 @@
         }
 
         // ============================================
-        // IA
+        // IA - CON PROXY DE VERCEL
         // ============================================
         let aiOpen = false;
         function toggleAI() {
@@ -2560,31 +2560,46 @@
             const inputEl = document.getElementById('aiInput');
             const question = inputEl.value.trim();
             if (!question) return;
+
             const chatBox = document.getElementById('aiChat');
             chatBox.innerHTML += `<div class="chat-bubble-me p-2.5 text-[12px] self-end max-w-[85%]">${question}</div>`;
             inputEl.value = '';
             chatBox.scrollTop = chatBox.scrollHeight;
+
             const tid = 'typing-' + Date.now();
             chatBox.innerHTML += `<div id="${tid}" class="chat-bubble-other p-2.5 self-start flex gap-1 text-[12px]" style="color: var(--text-tertiary);">
                 <span class="animate-bounce">.</span><span class="animate-bounce" style="animation-delay:.1s">.</span><span class="animate-bounce" style="animation-delay:.2s">.</span></div>`;
             chatBox.scrollTop = chatBox.scrollHeight;
-            const dbContext = JSON.stringify(proyectos.filter(p => currentUser === 'admin' || p.cliente === currentUser));
-            const sysPrompt = `Asistente de Novolt. Usuario: '${currentUser}'. Responde cortés y CONCISO (máx 2-3 líneas). Datos: ${dbContext}`;
+
+            // Contexto ligero para la IA
+            const dbContext = JSON.stringify(proyectos
+                .filter(p => currentUser === 'admin' || p.cliente === currentUser)
+                .map(p => ({
+                    nombre: p.nombreProyecto,
+                    cliente: p.cliente,
+                    estado: p.estadoGeneral,
+                    mensajesNoLeidos: p.mensajesNoLeidos,
+                    incidencias: (incidenciasPorProyecto[p.id] || []).length
+                }))
+            );
+
             try {
-                const apiKey = "";
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-preview:generateContent?key=${apiKey}`;
-                const response = await fetch(apiUrl, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contents: [{ parts: [{ text: question }] }], systemInstruction: { parts: [{ text: sysPrompt }] } })
+                const response = await fetch('/api/gemini', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question, contexto: dbContext })
                 });
+
                 const data = await response.json();
-                const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "No pude procesar.";
+                const aiText = data.text || data.error || 'No pude procesar la respuesta.';
+
                 document.getElementById(tid).remove();
                 chatBox.innerHTML += `<div class="chat-bubble-other p-2.5 text-[12px] self-start max-w-[90%]">${aiText}</div>`;
                 chatBox.scrollTop = chatBox.scrollHeight;
             } catch (e) {
+                console.error(e);
                 document.getElementById(tid).remove();
-                chatBox.innerHTML += `<div class="text-[10px] self-start" style="color:#B91C1C;">Error</div>`;
+                chatBox.innerHTML += `<div class="text-[10px] self-start" style="color:#B91C1C;">Error de conexión con el asistente.</div>`;
             }
         }
 
