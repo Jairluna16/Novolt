@@ -149,7 +149,66 @@
         .evidencia-thumb { width: 100%; height: 100px; object-fit: cover; display: block; background: var(--bg-panel); }
         .evidencia-file-icon { width: 100%; height: 100px; display: flex; align-items: center; justify-content: center; background: var(--bg-panel); color: var(--text-secondary); }
 
-        /* Skeleton para loading */
+        /* ============================================
+           AVATARES
+        ============================================ */
+        .avatar {
+            position: relative;
+            border-radius: 9999px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-weight: 600;
+            color: white;
+            user-select: none;
+        }
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        /* Tamaños */
+        .avatar-xs { width: 20px; height: 20px; font-size: 9px; }
+        .avatar-sm { width: 28px; height: 28px; font-size: 10px; }
+        .avatar-md { width: 32px; height: 32px; font-size: 11px; }
+        .avatar-lg { width: 40px; height: 40px; font-size: 13px; }
+
+        /* Colores automáticos por rol (fallback si no hay imagen) */
+        .avatar-admin { background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%); }
+        .avatar-cliente { background: linear-gradient(180deg, #6B7280 0%, #4B5563 100%); }
+
+        /* Variante cuadrada (para el sidebar) */
+        .avatar-square { border-radius: 8px; }
+
+        /* Botón de cambiar avatar (overlay) */
+        .avatar-editable { cursor: pointer; }
+        .avatar-editable:hover::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .avatar-editable .avatar-overlay {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            z-index: 2;
+        }
+        .avatar-editable:hover .avatar-overlay {
+            display: flex;
+        }
+
+        /* Skeleton */
         .skeleton {
             background: linear-gradient(90deg, var(--bg-panel) 0%, var(--bg-hover) 50%, var(--bg-panel) 100%);
             background-size: 200% 100%;
@@ -227,8 +286,12 @@
         <aside class="inbox-panel w-[280px] flex flex-col h-full flex-shrink-0">
             <div class="px-4 pt-5 pb-3">
                 <div class="flex items-center gap-2.5 mb-4">
-                    <div id="userAvatar" class="w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-semibold text-white flex-shrink-0" style="background: var(--bg-sidebar);">--</div>
-                    <div class="min-w-0">
+                    <div id="userAvatar" class="avatar avatar-md avatar-square avatar-admin avatar-editable" onclick="openAvatarModal()" title="Cambiar foto de perfil">
+                        <div class="avatar-overlay">
+                            <i class="ph ph-camera text-[14px]"></i>
+                        </div>
+                    </div>
+                    <div class="min-w-0 flex-1">
                         <p id="userName" class="text-[12px] font-semibold truncate" style="color: var(--text-primary);">--</p>
                         <p id="userRoleLabel" class="text-[10px]" style="color: var(--text-tertiary);">--</p>
                     </div>
@@ -242,7 +305,6 @@
                 <p class="text-[10px] font-medium uppercase tracking-[0.08em] px-2 mb-1.5" style="color: var(--text-tertiary);">Proyectos</p>
             </div>
             <div class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5" id="inboxList">
-                <!-- Skeleton loader inicial -->
                 <div class="px-3 py-2">
                     <div class="skeleton skeleton-row skeleton-line-60"></div>
                     <div class="skeleton skeleton-row skeleton-line-40"></div>
@@ -330,14 +392,13 @@
         ];
 
         // ============================================
-        // CACHÉ
+        // CACHÉ Y AVATARES
         // ============================================
         const cache = {
             proyectos: null,
             proyectosTimestamp: 0,
-            TTL: 5000, // 5s
-            usuario: null,
-            usuarioTimestamp: 0
+            TTL: 5000,
+            avatares: {} // userId o rol -> url
         };
 
         let currentUser = null;
@@ -345,6 +406,7 @@
         let currentUserId = null;
         let currentUserName = null;
         let currentUserConfig = null;
+        let currentUserAvatar = null;
         let activeProjectId = null;
         let viewMode = 'inbox';
         let proyectos = [];
@@ -362,11 +424,63 @@
             let t;
             return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
         }
-
         const debouncedSearch = debounce(() => renderProjectList(), 200);
 
-        // Precarga de datos frecuentes
-        let preloadPromise = null;
+        // ============================================
+        // AVATARES
+        // ============================================
+        function getIniciales(rol, nombre) {
+            if (nombre && nombre.length >= 2) return nombre.substring(0, 2).toUpperCase();
+            if (rol === 'admin') return 'AD';
+            return (rol || 'CL').substring(0, 2).toUpperCase();
+        }
+
+        // Genera un color de fondo estable a partir de un string
+        function colorFromString(str) {
+            const colores = [
+                'linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%)',
+                'linear-gradient(180deg, #7C3AED 0%, #6D28D9 100%)',
+                'linear-gradient(180deg, #059669 0%, #047857 100%)',
+                'linear-gradient(180deg, #DC2626 0%, #B91C1C 100%)',
+                'linear-gradient(180deg, #EA580C 0%, #C2410C 100%)',
+                'linear-gradient(180deg, #0891B2 0%, #0E7490 100%)',
+                'linear-gradient(180deg, #DB2777 0%, #BE185D 100%)',
+                'linear-gradient(180deg, #4F46E5 0%, #4338CA 100%)'
+            ];
+            let hash = 0;
+            const s = String(str || '');
+            for (let i = 0; i < s.length; i++) hash = ((hash << 5) - hash) + s.charCodeAt(i);
+            return colores[Math.abs(hash) % colores.length];
+        }
+
+        // Renderiza un avatar (con imagen o fallback a iniciales)
+        function renderAvatar({ rol, nombre, avatarUrl, size = 'md', square = false, editable = false, onClick = '' }) {
+            const sizeClass = `avatar-${size}`;
+            const squareClass = square ? 'avatar-square' : '';
+            const editableClass = editable ? 'avatar-editable' : '';
+            const style = avatarUrl ? '' : `background: ${colorFromString(rol + (nombre || ''))};`;
+            const content = avatarUrl
+                ? `<img src="${avatarUrl}" alt="${nombre || rol}" loading="lazy">`
+                : getIniciales(rol, nombre);
+            const overlay = editable ? `<div class="avatar-overlay"><i class="ph ph-camera text-[12px]"></i></div>` : '';
+            const clickAttr = onClick ? `onclick="${onClick}"` : '';
+            const title = editable ? 'title="Cambiar foto de perfil"' : '';
+            return `<div class="avatar ${sizeClass} ${squareClass} ${editableClass}" style="${style}" ${clickAttr} ${title}>
+                ${overlay}
+                ${content}
+            </div>`;
+        }
+
+        // Cachea el avatar por rol (ya que por ahora solo hay 1 admin y varios clientes con el mismo rol)
+        function getAvatarUrlPorRol(rol) {
+            // Por ahora, todos los mensajes con sender === 'admin' tienen el mismo avatar
+            // Lo guardamos en cache.avatares['rol_admin'] o cache.avatares['rol_cliente']
+            return cache.avatares['rol_' + rol] || null;
+        }
+
+        function setAvatarUrlPorRol(rol, url) {
+            cache.avatares['rol_' + rol] = url;
+        }
 
         // ============================================
         // AUTH
@@ -391,6 +505,7 @@
             if (error) {
                 btnText.textContent = 'Entrar';
                 btnIcon.classList.remove('hidden');
+                btnLoader.classList.remove('hidden');
                 btnLoader.classList.add('hidden');
                 btn.disabled = false;
                 errorText.textContent = error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.'
@@ -404,9 +519,10 @@
         async function hacerLogout() {
             await db.auth.signOut();
             cache.proyectos = null;
-            cache.usuario = null;
+            cache.avatares = {};
             currentUser = null; currentUserEmail = null; currentUserId = null; currentUserName = null;
-            currentUserConfig = null; activeProjectId = null; activeIncidenciaId = null; bitacoraProjectId = null; proyectos = [];
+            currentUserConfig = null; currentUserAvatar = null;
+            activeProjectId = null; activeIncidenciaId = null; bitacoraProjectId = null; proyectos = [];
             document.body.style.backgroundImage = '';
             document.body.classList.remove('custom-bg');
             document.getElementById('appContainer').classList.add('hidden');
@@ -423,10 +539,14 @@
             currentUserId = user.id;
             currentUserEmail = user.email;
 
-            // Precalentar Drive token en paralelo con el perfil
             initGoogleDrive();
 
-            const { data: perfil, error } = await db.from('perfiles').select('rol, nombre, config_visual').eq('id', user.id).maybeSingle();
+            const { data: perfil, error } = await db
+                .from('perfiles')
+                .select('rol, nombre, config_visual, avatar_url')
+                .eq('id', user.id)
+                .maybeSingle();
+
             if (error || !perfil) {
                 console.error('Error cargando perfil:', error);
                 alert('Tu usuario no tiene un perfil asignado.');
@@ -437,14 +557,17 @@
             currentUser = perfil.rol;
             currentUserName = perfil.nombre;
             currentUserConfig = perfil.config_visual || {};
+            currentUserAvatar = perfil.avatar_url || null;
+
+            // Cachear el avatar del usuario actual por su rol
+            if (currentUserAvatar) {
+                setAvatarUrlPorRol(currentUser, currentUserAvatar);
+            }
 
             document.getElementById('loginScreen').classList.add('hidden');
             document.getElementById('appContainer').classList.remove('hidden');
 
-            document.getElementById('userAvatar').innerText = getAvatar(currentUser, currentUserName);
-            document.getElementById('userName').innerText = currentUserName || currentUserEmail;
-            document.getElementById('userRoleLabel').innerText = currentUser === 'admin' ? 'Administrador' : 'Cliente';
-
+            renderUserHeader();
             aplicarWhiteLabel();
             renderNav();
 
@@ -455,6 +578,33 @@
             ]);
 
             setView('inbox');
+        }
+
+        function renderUserHeader() {
+            const avatarEl = document.getElementById('userAvatar');
+            // Determinar clase de color
+            const colorClass = currentUser === 'admin' ? 'avatar-admin' : 'avatar-cliente';
+
+            if (currentUserAvatar) {
+                avatarEl.style.background = '';
+                avatarEl.classList.remove('avatar-admin', 'avatar-cliente');
+                avatarEl.innerHTML = `
+                    <div class="avatar-overlay"><i class="ph ph-camera text-[14px]"></i></div>
+                    <img src="${currentUserAvatar}" alt="${currentUserName || currentUser}" loading="lazy">
+                `;
+            } else {
+                avatarEl.classList.add(colorClass);
+                avatarEl.classList.remove('avatar-admin', 'avatar-cliente');
+                avatarEl.classList.add(colorClass);
+                avatarEl.style.background = colorFromString(currentUser + (currentUserName || ''));
+                avatarEl.innerHTML = `
+                    <div class="avatar-overlay"><i class="ph ph-camera text-[14px]"></i></div>
+                    ${getIniciales(currentUser, currentUserName)}
+                `;
+            }
+
+            document.getElementById('userName').innerText = currentUserName || currentUserEmail;
+            document.getElementById('userRoleLabel').innerText = currentUser === 'admin' ? 'Administrador' : 'Cliente';
         }
 
         async function verificarSesion() {
@@ -468,6 +618,115 @@
                 document.getElementById('loginScreen').classList.remove('hidden');
             }
         });
+
+        // ============================================
+        // MODAL DE AVATAR
+        // ============================================
+        function openAvatarModal() {
+            renderModal(`
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-5">
+                        <h2 class="text-[15px] font-semibold tracking-tight" style="color: var(--text-primary);">Foto de perfil</h2>
+                        <button onclick="closeModal()" class="btn btn-ghost" style="width: 28px; padding: 0; height: 28px;">
+                            <i class="ph ph-x text-[13px]"></i>
+                        </button>
+                    </div>
+                    <div class="flex flex-col items-center gap-4 py-4">
+                        <div id="avatarPreview" style="width: 96px; height: 96px; border-radius: 9999px; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 600; color: white; background: ${currentUserAvatar ? 'transparent' : colorFromString(currentUser + (currentUserName || ''))};">
+                            ${currentUserAvatar
+                                ? `<img src="${currentUserAvatar}" style="width: 100%; height: 100%; object-fit: cover;">`
+                                : getIniciales(currentUser, currentUserName)}
+                        </div>
+                        <p class="text-[11px] text-center" style="color: var(--text-tertiary);">
+                            Sube una imagen cuadrada (JPG o PNG, máx 2MB).<br>
+                            Se mostrará en tus mensajes y comentarios.
+                        </p>
+                    </div>
+                    <div class="flex gap-2 justify-center mt-4 pt-4 flex-wrap" style="border-top: 1px solid var(--border-hairline);">
+                        ${currentUserAvatar ? `<button onclick="eliminarAvatar()" class="btn btn-danger"><i class="ph ph-trash text-[12px]"></i> Eliminar foto</button>` : ''}
+                        <button onclick="subirAvatar()" class="btn btn-primary">
+                            <i class="ph ph-upload-simple text-[12px]"></i> ${currentUserAvatar ? 'Cambiar foto' : 'Subir foto'}
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        async function subirAvatar() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/png,image/jpeg,image/jpg,image/webp';
+            input.onchange = async () => {
+                const file = input.files[0];
+                if (!file) return;
+                if (file.size > 2 * 1024 * 1024) {
+                    showToast('La imagen debe pesar menos de 2MB', 'error');
+                    return;
+                }
+
+                showToast('Subiendo foto...');
+                try {
+                    // Nombre único: {userId}/{timestamp}.{ext}
+                    const ext = file.name.split('.').pop().toLowerCase();
+                    const path = `${currentUserId}/${Date.now()}.${ext}`;
+
+                    const { error: uploadError } = await db.storage
+                        .from('avatares')
+                        .upload(path, file, { upsert: true, contentType: file.type });
+
+                    if (uploadError) throw uploadError;
+
+                    // Obtener URL pública
+                    const { data: urlData } = db.storage.from('avatares').getPublicUrl(path);
+                    const publicUrl = urlData.publicUrl;
+
+                    // Guardar en perfil
+                    const { error: updateError } = await db
+                        .from('perfiles')
+                        .update({ avatar_url: publicUrl })
+                        .eq('id', currentUserId);
+
+                    if (updateError) throw updateError;
+
+                    currentUserAvatar = publicUrl;
+                    setAvatarUrlPorRol(currentUser, publicUrl);
+                    renderUserHeader();
+                    renderNav();
+                    renderProjectList();
+                    if (viewMode === 'bitacora') renderBitacoraView();
+                    else if (viewMode === 'inbox') renderWorkspace();
+                    closeModal();
+                    showToast('Foto actualizada');
+                } catch (e) {
+                    console.error(e);
+                    showToast('Error al subir la foto', 'error');
+                }
+            };
+            input.click();
+        }
+
+        async function eliminarAvatar() {
+            if (!confirm('¿Eliminar tu foto de perfil?')) return;
+            try {
+                const { error } = await db
+                    .from('perfiles')
+                    .update({ avatar_url: null })
+                    .eq('id', currentUserId);
+                if (error) throw error;
+                currentUserAvatar = null;
+                setAvatarUrlPorRol(currentUser, null);
+                renderUserHeader();
+                renderNav();
+                renderProjectList();
+                if (viewMode === 'bitacora') renderBitacoraView();
+                else if (viewMode === 'inbox') renderWorkspace();
+                closeModal();
+                showToast('Foto eliminada');
+            } catch (e) {
+                console.error(e);
+                showToast('Error al eliminar', 'error');
+            }
+        }
 
         // ============================================
         // WHITE-LABELING
@@ -565,12 +824,8 @@
         // ============================================
         async function cargarProyectos(forzar = false) {
             const ahora = Date.now();
-            if (!forzar && cache.proyectos && (ahora - cache.proyectosTimestamp) < cache.TTL) {
-                // Usar caché
-                return;
-            }
+            if (!forzar && cache.proyectos && (ahora - cache.proyectosTimestamp) < cache.TTL) return;
 
-            // ⚡ TODAS LAS QUERIES EN PARALELO
             const [proysRes, docsRes, chatsRes, incsRes, evsRes] = await Promise.all([
                 db.from('proyectos').select('*').order('created_at', { ascending: false }),
                 db.from('documentos').select('*'),
@@ -591,7 +846,6 @@
             const incs = incsRes.data || [];
             const evs = evsRes.data || [];
 
-            // Indexar en Map para acceso O(1)
             const docsMap = new Map();
             docs.forEach(d => {
                 if (!docsMap.has(d.proyecto_id)) docsMap.set(d.proyecto_id, []);
@@ -619,7 +873,6 @@
                     evsPorIncidenciaMap.get(e.incidencia_id).push(e);
                 }
             });
-
             const evsPorChatMap = new Map();
             evs.forEach(e => {
                 if (e.chat_id) {
@@ -685,7 +938,6 @@
         // UTIL
         // ============================================
         function formatCurrency(val) { return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(val); }
-        function getAvatar(rol, nombre) { if (rol === 'admin') return 'AD'; if (nombre) return nombre.substring(0, 2).toUpperCase(); return rol.substring(0, 2).toUpperCase(); }
         function statusLabel(e) { return { 'Pendiente': 'Pendiente', 'Completo': 'Completo', 'Inscrito': 'Inscrito', 'Conforme': 'Conforme' }[e] || e; }
         function statusDotClass(e) { return { 'Pendiente': 'pendiente', 'Completo': 'completo', 'Inscrito': 'inscrito', 'Conforme': 'conforme' }[e] || 'pendiente'; }
 
@@ -765,10 +1017,7 @@
 
         async function setView(view) {
             viewMode = view;
-            // Solo recargar datos si es necesario
-            if (view === 'inbox' || view === 'bitacora' || view === 'incidencias') {
-                await cargarProyectos();
-            }
+            if (view === 'inbox' || view === 'bitacora' || view === 'incidencias') await cargarProyectos();
             if (view === 'biblioteca') await cargarBiblioteca();
             renderNav();
             renderProjectList();
@@ -807,7 +1056,6 @@
                 return;
             }
 
-            // Construir todo en un string y hacer un solo innerHTML
             let html = '';
             visibles.forEach(p => {
                 const isActive = p.id === activeProjectId && viewMode === 'inbox';
@@ -827,7 +1075,7 @@
         }
 
         // ============================================
-        // BITÁCORA con OPTIMISTIC UI
+        // BITÁCORA con avatares
         // ============================================
         function seleccionarChatBitacora(id) {
             bitacoraProjectId = id;
@@ -919,7 +1167,7 @@
             marcarMensajesLeidos(p.id);
         }
 
-        // Función para renderizar mensajes individuales (reutilizable)
+        // ⚡ Render de mensaje con avatar
         function renderChatMessage(msg) {
             const isMe = msg.sender === currentUser;
             const isSystem = msg.sender === 'sistema';
@@ -931,11 +1179,25 @@
                 </div>
             ` : '';
 
+            // Avatar del emisor (usando cache por rol)
+            const avatarUrl = getAvatarUrlPorRol(msg.sender);
+            const avatarHtml = renderAvatar({
+                rol: msg.sender,
+                nombre: msg.sender === 'admin' ? 'Admin' : 'Cliente',
+                avatarUrl,
+                size: 'sm'
+            });
+
+            const nameLabel = msg.sender === 'admin' ? 'Admin' : 'Cliente';
+
             return `
-            <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-3 w-full">
-                <span class="text-[10px] mb-1 px-1 font-medium" style="color: var(--text-tertiary);">${msg.sender === 'admin' ? 'Admin' : 'Cliente'} · ${msg.date}</span>
-                ${msg.text ? `<div class="${isMe ? 'chat-bubble-me' : 'chat-bubble-other'} px-3.5 py-2 text-[12.5px] max-w-[70%] leading-relaxed">${msg.text}</div>` : ''}
-                ${evsHtml}
+            <div class="flex gap-2.5 ${isMe ? 'flex-row-reverse' : 'flex-row'} mb-3 w-full items-start">
+                ${avatarHtml}
+                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} min-w-0 flex-1">
+                    <span class="text-[10px] mb-1 px-1 font-medium" style="color: var(--text-tertiary);">${nameLabel} · ${msg.date}</span>
+                    ${msg.text ? `<div class="${isMe ? 'chat-bubble-me' : 'chat-bubble-other'} px-3.5 py-2 text-[12.5px] max-w-[70%] leading-relaxed">${msg.text}</div>` : ''}
+                    ${evsHtml}
+                </div>
             </div>`;
         }
 
@@ -966,7 +1228,6 @@
                 input.onchange = async () => {
                     if (!evidenciasPendientes[pId]) evidenciasPendientes[pId] = [];
                     showToast(`Subiendo ${input.files.length} archivo(s)...`);
-                    // Subir en paralelo
                     const promesas = Array.from(input.files).map(async (file) => {
                         try {
                             const folderId = await obtenerOCrearCarpetaProyecto(pId);
@@ -1019,7 +1280,6 @@
             }
         }
 
-        // ⚡ OPTIMISTIC UI: el mensaje aparece inmediatamente
         async function enviarMensajeBitacora(pId) {
             const input = document.getElementById('bitacoraChatInput-' + pId);
             const texto = (input?.value || '').trim();
@@ -1030,7 +1290,6 @@
             const textoMostrar = texto || `Adjuntó ${evs.length} evidencia(s)`;
             const ahora = new Date().toLocaleString('es-CO');
 
-            // Crear el elemento optimista
             const tempId = 'temp-' + Date.now();
             const msgOptimista = {
                 _dbId: tempId,
@@ -1052,7 +1311,6 @@
             delete evidenciasPendientes[pId];
             renderPreviewEvidenciasBitacora(pId);
 
-            // Guardar en background
             (async () => {
                 const { data: chatData, error: chatErr } = await db.from('chat').insert({
                     proyecto_id: pId, sender: currentUser,
@@ -1063,9 +1321,6 @@
 
                 if (chatErr) {
                     showToast('Error al enviar', 'error');
-                    // Remover el mensaje optimista
-                    const el = chatBox?.querySelector(`[data-temp-id="${tempId}"]`);
-                    if (el) el.remove();
                     return;
                 }
 
@@ -1083,7 +1338,6 @@
                     await db.from('evidencias').insert(evInserts);
                 }
 
-                // Invalidar caché e ir a buscar en el server
                 cache.proyectos = null;
                 await cargarProyectos(true);
                 renderNav();
@@ -1114,8 +1368,6 @@
             }
             if (updates.length > 0) {
                 await Promise.all(updates);
-                cache.proyectos = null;
-                // Actualizar solo el badge, sin recargar todo
                 p.mensajesNoLeidos = 0;
                 renderNav();
                 renderProjectList();
@@ -1637,13 +1889,17 @@
             <div class="grid grid-cols-3 gap-2">
                 ${evs.map(e => {
                     const isImg = (e.mime_type || '').startsWith('image/');
+                    const avatarUrl = getAvatarUrlPorRol(e.subido_por);
                     return `<div class="evidencia-card" onclick="window.open('${e.drive_url}', '_blank')">
                         ${isImg
                             ? `<img src="${e.drive_url}" class="evidencia-thumb" alt="${e.nombre}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'evidencia-file-icon\\'><i class=\\'ph ph-image text-[22px]\\'></i></div>'">`
                             : `<div class="evidencia-file-icon"><i class="ph ph-file-text text-[22px]"></i></div>`}
                         <div class="p-2">
                             <p class="text-[10px] font-medium truncate" style="color: var(--text-primary);">${e.nombre}</p>
-                            <p class="text-[9px] mt-0.5" style="color: var(--text-tertiary);">${e.subido_por === 'admin' ? 'Admin' : 'Cliente'} · ${new Date(e.created_at).toLocaleDateString('es-CO')}</p>
+                            <div class="flex items-center gap-1.5 mt-1">
+                                ${renderAvatar({ rol: e.subido_por, nombre: e.subido_por === 'admin' ? 'Admin' : 'Cliente', avatarUrl, size: 'xs' })}
+                                <p class="text-[9px] truncate" style="color: var(--text-tertiary);">${e.subido_por === 'admin' ? 'Admin' : 'Cliente'} · ${new Date(e.created_at).toLocaleDateString('es-CO')}</p>
+                            </div>
                         </div>
                     </div>`;
                 }).join('')}
@@ -1662,7 +1918,6 @@
                     showToast(`Subiendo ${input.files.length} archivo(s)...`);
                     try {
                         const folderId = await obtenerOCrearCarpetaProyecto(pId);
-                        // Subir todas en paralelo
                         const promesas = Array.from(input.files).map(async (file) => {
                             const baseName = `EVID_${Date.now()}_${sanitizarNombreArchivo(file.name).substring(0, 40)}`;
                             const result = await subirArchivoADrive(folderId, file, baseName);
@@ -1832,7 +2087,10 @@
                                 <span class="pill">${inc.tipo}</span>
                             </div>
                             <h2 class="text-[15px] font-semibold tracking-tight" style="color: var(--text-primary);">${inc.titulo}</h2>
-                            <p class="text-[10.5px] mt-1" style="color: var(--text-tertiary);">Creada por ${inc.creado_por} · ${new Date(inc.created_at).toLocaleString('es-CO')}</p>
+                            <div class="flex items-center gap-2 mt-1.5">
+                                ${renderAvatar({ rol: inc.creado_por, nombre: inc.creado_por === 'admin' ? 'Admin' : 'Cliente', avatarUrl: getAvatarUrlPorRol(inc.creado_por), size: 'xs' })}
+                                <p class="text-[10.5px]" style="color: var(--text-tertiary);">${inc.creado_por === 'admin' ? 'Admin' : 'Cliente'} · ${new Date(inc.created_at).toLocaleString('es-CO')}</p>
+                            </div>
                         </div>
                         <button onclick="closeModal()" class="btn btn-ghost" style="width: 28px; padding: 0; height: 28px; flex-shrink: 0;">
                             <i class="ph ph-x text-[13px]"></i>
@@ -1884,7 +2142,10 @@
                             ${comentarios.map(c => `
                                 <div class="p-2.5 rounded-lg text-[11px]" style="background: ${c.autor === currentUser ? 'var(--bg-panel)' : 'var(--bg-surface)'}; border: 1px solid var(--border-hairline);">
                                     <div class="flex justify-between items-center mb-1">
-                                        <span class="font-semibold" style="color: var(--text-primary);">${c.autor === 'admin' ? 'Admin' : 'Cliente'}</span>
+                                        <div class="flex items-center gap-1.5">
+                                            ${renderAvatar({ rol: c.autor, nombre: c.autor === 'admin' ? 'Admin' : 'Cliente', avatarUrl: getAvatarUrlPorRol(c.autor), size: 'xs' })}
+                                            <span class="font-semibold" style="color: var(--text-primary);">${c.autor === 'admin' ? 'Admin' : 'Cliente'}</span>
+                                        </div>
                                         <span class="text-[9px]" style="color: var(--text-tertiary);">${new Date(c.created_at).toLocaleString('es-CO')}</span>
                                     </div>
                                     <p style="color: var(--text-secondary);">${c.texto}</p>
@@ -2402,7 +2663,7 @@
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-preview:generateContent?key=${apiKey}`;
                 const response = await fetch(apiUrl, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contents: [{ parts: [{ text: question }] }], systemInstruction: { parts: [{ text: systemPrompt }] } })
+                    body: JSON.stringify({ contents: [{ parts: [{ text: question }] }], systemInstruction: { parts: [{ text: sysPrompt }] } })
                 });
                 const data = await response.json();
                 const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "No pude procesar.";
