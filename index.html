@@ -10,6 +10,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script async defer src="https://apis.google.com/js/api.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://tkwbjgklfanfowvyhmuq.supabase.co">
@@ -72,6 +74,7 @@
         .btn-ghost:hover { background: var(--bg-hover); }
         .btn-danger { background: transparent; color: #DC2626; border-color: transparent; }
         .btn-danger:hover { background: #FEF2F2; border-color: rgba(220, 38, 38, 0.15); }
+        .btn-sm { padding: 4px 8px; font-size: 10px; }
 
         .input { width: 100%; background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: 8px; padding: 8px 12px; font-size: 13px; color: var(--text-primary); transition: all 0.12s ease; outline: none; font-family: inherit; }
         .input:focus { border-color: rgba(0, 0, 0, 0.2); box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.04); }
@@ -110,20 +113,12 @@
         .toast-enter { animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
         @keyframes slideInRight { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
-        .timeline-step { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; transition: all 0.15s ease; }
-        .timeline-step.done { background: rgba(16, 185, 129, 0.06); }
-        .timeline-step.active { background: rgba(59, 130, 246, 0.08); }
-        .timeline-step.pending { opacity: 0.5; }
-        .timeline-dot { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0; }
-        .timeline-step.done .timeline-dot { background: var(--dot-conforme); color: white; }
-        .timeline-step.active .timeline-dot { background: var(--dot-completo); color: white; }
-        .timeline-step.pending .timeline-dot { background: rgba(0,0,0,0.08); color: var(--text-tertiary); }
-
         .row-striped { background-image: repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(0,0,0,0.02) 4px, rgba(0,0,0,0.02) 8px); }
 
         .modal-overlay { position: fixed; inset: 0; background: rgba(26, 26, 26, 0.4); backdrop-filter: blur(4px); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn 0.15s ease; }
         .modal-content { background: var(--bg-surface); border-radius: 16px; box-shadow: var(--shadow-lg); max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto; animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); border: 1px solid var(--border-hairline); }
         @keyframes modalIn { from { transform: scale(0.97); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .modal-content.modal-xl { max-width: 900px; }
 
         body.custom-bg { background-size: cover; background-position: center; background-attachment: fixed; }
         body.custom-bg::before { content: ''; position: fixed; inset: 0; background: rgba(20, 20, 20, 0.5); z-index: -1; }
@@ -167,13 +162,30 @@
         .skeleton-row { height: 12px; margin-bottom: 8px; }
         .skeleton-line-60 { width: 60%; }
         .skeleton-line-40 { width: 40%; }
+
+        /* Quill editor overrides */
+        .ql-toolbar { border-radius: 8px 8px 0 0 !important; border-color: var(--border-hairline) !important; background: var(--bg-panel); }
+        .ql-container { border-radius: 0 0 8px 8px !important; border-color: var(--border-hairline) !important; font-family: inherit !important; font-size: 13px !important; min-height: 200px; }
+        .ql-editor { min-height: 200px; }
+        .ql-editor.ql-blank::before { color: var(--text-tertiary) !important; font-style: normal !important; }
+
+        .notas-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 9px;
+            font-weight: 500;
+            color: var(--dot-inscrito);
+            background: rgba(139, 92, 246, 0.08);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
     </style>
 </head>
 <body class="h-screen w-full flex">
 
     <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- LOGIN -->
     <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center" style="background: var(--bg-app);">
         <div class="w-full max-w-[380px] p-6">
             <div class="surface-elevated p-8" style="border-radius: 20px;">
@@ -208,7 +220,6 @@
         </div>
     </div>
 
-    <!-- APP -->
     <div id="appContainer" class="hidden h-screen w-full flex">
 
         <aside class="sidebar-dark w-[64px] flex flex-col items-center py-4 z-20 flex-shrink-0">
@@ -306,6 +317,7 @@
         let googleTokenClient = null;
         let googleAccessToken = null;
         let gapiReady = false;
+        let quillEditor = null;
 
         const catalogoDocumentos = [
             { id: 0, nombre: "Factura", responsable: "cliente" },
@@ -358,6 +370,7 @@
         let evidenciasPorIncidencia = {};
         let activeIncidenciaId = null;
         let bitacoraProjectId = null;
+        let editandoDoc = null; // { pId, docId, nombre, notas }
 
         function debounce(fn, ms = 250) {
             let t;
@@ -466,7 +479,6 @@
         async function iniciarAppConSesion(user) {
             currentUserId = user.id;
             currentUserEmail = user.email;
-
             initGoogleDrive();
 
             const { data: perfil, error } = await db
@@ -721,14 +733,20 @@
             showToast('Restablecido');
         }
 
-        function renderModal(html) {
+        function renderModal(html, options = {}) {
+            const cls = options.xl ? 'modal-content modal-xl' : 'modal-content';
             document.getElementById('modalRoot').innerHTML = `
                 <div class="modal-overlay" onclick="if(event.target === this) closeModal()">
-                    <div class="modal-content">${html}</div>
+                    <div class="${cls}">${html}</div>
                 </div>
             `;
         }
-        function closeModal() { document.getElementById('modalRoot').innerHTML = ''; activeIncidenciaId = null; }
+        function closeModal() {
+            document.getElementById('modalRoot').innerHTML = '';
+            activeIncidenciaId = null;
+            editandoDoc = null;
+            quillEditor = null;
+        }
 
         // ============================================
         // CARGA
@@ -816,7 +834,17 @@
                     fasesCompletadas: p.fases_completadas || [],
                     documentos: (docsMap.get(p.id) || [])
                         .sort((a, b) => a.doc_catalogo_id - b.doc_catalogo_id)
-                        .map(d => ({ id: d.doc_catalogo_id, _dbId: d.id, nombre: d.nombre, responsable: d.responsable, estado: d.estado, comentario: d.comentario || '' })),
+                        .map(d => ({
+                            id: d.doc_catalogo_id,
+                            _dbId: d.id,
+                            nombre: d.nombre,
+                            responsable: d.responsable,
+                            estado: d.estado,
+                            comentario: d.comentario || '',
+                            notas: d.notas || '',
+                            drive_file_id: d.drive_file_id || null,
+                            drive_url: d.drive_url || null
+                        })),
                     chat: projectChats.map(c => ({
                         _dbId: c.id, sender: c.sender, text: c.text, date: c.date,
                         leido_por: c.leido_por || [],
@@ -851,6 +879,7 @@
         function formatCurrency(val) { return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(val); }
         function statusLabel(e) { return { 'Pendiente': 'Pendiente', 'Completo': 'Completo', 'Inscrito': 'Inscrito', 'Conforme': 'Conforme' }[e] || e; }
         function statusDotClass(e) { return { 'Pendiente': 'pendiente', 'Completo': 'completo', 'Inscrito': 'inscrito', 'Conforme': 'conforme' }[e] || 'pendiente'; }
+        function escapeHtml(str) { return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
         function tipoFlujo(p) {
             const srv = p.servicios.map(s => s.toLowerCase()).join(' ');
@@ -1149,10 +1178,9 @@
                                 fileId: result.id,
                                 resource: { role: 'reader', type: 'anyone' }
                             });
-                            const viewUrl = `https://drive.google.com/uc?id=${result.id}`;
                             return {
                                 drive_file_id: result.id,
-                                drive_url: viewUrl,
+                                drive_url: `https://drive.google.com/uc?id=${result.id}`,
                                 nombre: file.name,
                                 mime_type: file.type
                             };
@@ -1755,11 +1783,16 @@
             workspace.innerHTML = html;
         }
 
+        // ============================================
+        // DOCUMENTO CARD (con edición)
+        // ============================================
         function renderDocumentoCard(p, doc, isAdmin) {
             const esMiResp = (isAdmin && doc.responsable === 'admin') || (!isAdmin && doc.responsable === 'cliente');
             const iconColor = doc.estado === 'aprobado' ? 'var(--dot-conforme)' : (doc.estado === 'subido' ? 'var(--dot-pendiente)' : (doc.estado === 'rechazado' ? 'var(--dot-rechazado)' : 'var(--text-tertiary)'));
             const iconName = doc.estado === 'aprobado' ? 'ph-check-circle' : (doc.estado === 'subido' ? 'ph-clock' : (doc.estado === 'rechazado' ? 'ph-x-circle' : 'ph-circle'));
             const rowClass = doc.estado === 'rechazado' ? 'row-striped' : '';
+            const tieneNotas = doc.notas && doc.notas.replace(/<[^>]*>/g, '').trim().length > 0;
+
             return `
             <div class="flex flex-col py-2.5 px-3 rounded-lg ${rowClass}" style="border: 1px solid var(--border-hairline); background: var(--bg-surface);">
                 <div class="flex justify-between items-center gap-2">
@@ -1767,29 +1800,158 @@
                         <i class="ph ${iconName} text-[15px] flex-shrink-0" style="color: ${iconColor};"></i>
                         <div class="min-w-0">
                             <p class="text-[11.5px] font-medium truncate ${doc.estado === 'aprobado' ? 'line-through' : ''}" style="color: ${doc.estado === 'aprobado' ? 'var(--text-tertiary)' : 'var(--text-primary)'};">${doc.nombre}</p>
-                            <p class="text-[9px] mt-0.5" style="color: var(--text-tertiary);">${doc.responsable === 'admin' ? 'Admin' : 'Cliente'}</p>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <p class="text-[9px]" style="color: var(--text-tertiary);">${doc.responsable === 'admin' ? 'Admin' : 'Cliente'}</p>
+                                ${tieneNotas ? `<span class="notas-badge"><i class="ph ph-note text-[8px]"></i> notas</span>` : ''}
+                                ${doc.drive_file_id ? `<span class="notas-badge" style="color: var(--dot-conforme); background: rgba(16,185,129,0.08);"><i class="ph ph-file text-[8px]"></i> Drive</span>` : ''}
+                            </div>
                         </div>
                     </div>
                     <div class="flex gap-1 flex-shrink-0">
+                        ${doc.drive_file_id ? `
+                            <button onclick="abrirEnDrive('${doc.drive_file_id}')" class="btn btn-sm" title="Abrir en Drive para editar">
+                                <i class="ph ph-google-drive-logo text-[11px]"></i>
+                            </button>
+                        ` : ''}
+                        <button onclick="openEditorDoc(${p.id}, ${doc.id})" class="btn btn-sm" title="Editar notas">
+                            <i class="ph ph-pencil-simple text-[11px]"></i>
+                        </button>
                         ${(doc.estado === 'pendiente' || doc.estado === 'rechazado') && esMiResp ? `
-                            <button onclick="subirDocumentoDesdeInput(${p.id}, ${doc.id})" class="btn" style="padding: 4px 8px; font-size: 10px;">
+                            <button onclick="subirDocumentoDesdeInput(${p.id}, ${doc.id})" class="btn btn-sm">
                                 <i class="ph ph-upload-simple text-[11px]"></i> Adjuntar
                             </button>
                         ` : ''}
                         ${isAdmin && doc.estado === 'subido' ? `
-                            <button onclick="accionDocumento(${p.id}, ${doc.id}, 'aprobar')" class="btn" style="padding: 4px 8px; color: #059669;"><i class="ph ph-check text-[11px]"></i></button>
-                            <button onclick="accionDocumento(${p.id}, ${doc.id}, 'rechazar')" class="btn" style="padding: 4px 8px; color: #DC2626;"><i class="ph ph-x text-[11px]"></i></button>
+                            <button onclick="accionDocumento(${p.id}, ${doc.id}, 'aprobar')" class="btn btn-sm" style="color: #059669;"><i class="ph ph-check text-[11px]"></i></button>
+                            <button onclick="accionDocumento(${p.id}, ${doc.id}, 'rechazar')" class="btn btn-sm" style="color: #DC2626;"><i class="ph ph-x text-[11px]"></i></button>
                         ` : ''}
                         ${!isAdmin && doc.estado === 'subido' ? `<span class="pill" style="background: rgba(245,158,11,0.1); color: #92400E;">Revisión</span>` : ''}
                     </div>
                 </div>
                 ${doc.comentario && doc.estado === 'rechazado' ? `
                     <div class="mt-2 ml-7 p-2 rounded-md text-[10px] flex items-start gap-1.5" style="background: #FEF2F2; color: #991B1B;">
-                        <i class="ph ph-info mt-0.5 text-[10px]"></i> <span>${doc.comentario}</span>
+                        <i class="ph ph-info mt-0.5 text-[10px]"></i> <span>${escapeHtml(doc.comentario)}</span>
+                    </div>
+                ` : ''}
+                ${tieneNotas && doc.estado !== 'rechazado' ? `
+                    <div class="mt-2 ml-7 p-2 rounded-md text-[10px]" style="background: var(--bg-panel); color: var(--text-secondary);">
+                        <div class="ql-render">${doc.notas}</div>
                     </div>
                 ` : ''}
             </div>
             `;
+        }
+
+        // ============================================
+        // EDITOR DE DOCUMENTOS (Quill.js)
+        // ============================================
+        function openEditorDoc(pId, docId) {
+            const p = proyectos.find(proj => proj.id === pId);
+            if (!p) return;
+            const doc = p.documentos.find(d => d.id === docId);
+            if (!doc) return;
+
+            editandoDoc = { pId, docId, nombre: doc.nombre, notas: doc.notas || '' };
+
+            renderModal(`
+                <div class="p-6">
+                    <div class="flex items-start justify-between gap-3 mb-5">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="pill">${doc.responsable === 'admin' ? 'Admin' : 'Cliente'}</span>
+                                <span class="pill">${p.nombreProyecto}</span>
+                            </div>
+                            <h2 class="text-[16px] font-semibold tracking-tight" style="color: var(--text-primary);">${doc.nombre}</h2>
+                            <p class="text-[10.5px] mt-0.5" style="color: var(--text-tertiary);">Edita las notas internas de este documento. Se guardan automáticamente en Novolt.</p>
+                        </div>
+                        <button onclick="closeModal()" class="btn btn-ghost" style="width: 28px; padding: 0; height: 28px; flex-shrink: 0;">
+                            <i class="ph ph-x text-[13px]"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2 mb-3 flex-wrap">
+                        ${doc.drive_file_id ? `
+                            <button onclick="abrirEnDrive('${doc.drive_file_id}')" class="btn btn-sm">
+                                <i class="ph ph-google-drive-logo text-[11px]"></i> Abrir en Drive (editar archivo)
+                            </button>
+                        ` : ''}
+                        <span class="text-[10px]" style="color: var(--text-tertiary);">${doc.estado === 'aprobado' ? 'Aprobado' : doc.estado === 'subido' ? 'En revisión' : doc.estado === 'rechazado' ? 'Rechazado' : 'Pendiente'}</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="block text-[11px] font-medium mb-1.5" style="color: var(--text-secondary);">Notas / Observaciones del documento</label>
+                        <div id="quillEditorContainer"></div>
+                    </div>
+
+                    <div class="flex gap-2 justify-end mt-5 pt-4" style="border-top: 1px solid var(--border-hairline);">
+                        <button onclick="closeModal()" class="btn">Cancelar</button>
+                        <button onclick="guardarNotasDoc()" class="btn btn-primary">
+                            <i class="ph ph-floppy-disk text-[12px]"></i> Guardar notas
+                        </button>
+                    </div>
+                </div>
+            `, { xl: true });
+
+            // Inicializar Quill después de que el DOM esté listo
+            setTimeout(() => {
+                const container = document.getElementById('quillEditorContainer');
+                if (!container) return;
+                quillEditor = new Quill(container, {
+                    theme: 'snow',
+                    placeholder: 'Escribe aquí notas, aclaraciones o instrucciones sobre este documento...',
+                    modules: {
+                        toolbar: [
+                            [{ 'header': [1, 2, 3, false] }],
+                            ['bold', 'italic', 'underline', 'strike'],
+                            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                            [{ 'color': [] }, { 'background': [] }],
+                            ['link', 'blockquote', 'code-block'],
+                            ['clean']
+                        ]
+                    }
+                });
+                if (doc.notas) {
+                    quillEditor.clipboard.dangerouslyPasteHTML(doc.notas);
+                }
+            }, 50);
+        }
+
+        async function guardarNotasDoc() {
+            if (!editandoDoc || !quillEditor) return;
+            const html = quillEditor.root.innerHTML;
+            const textoPlano = quillEditor.getText().trim();
+            const notasFinal = textoPlano.length > 0 ? html : '';
+
+            const { error } = await db
+                .from('documentos')
+                .update({ notas: notasFinal })
+                .eq('proyecto_id', editandoDoc.pId)
+                .eq('doc_catalogo_id', editandoDoc.docId);
+
+            if (error) {
+                console.error(error);
+                return showToast('Error al guardar notas', 'error');
+            }
+
+            // Log en bitácora
+            await agregarMensaje(editandoDoc.pId,
+                `${currentUser === 'admin' ? 'Admin' : 'Cliente'} actualizó notas de: ${editandoDoc.nombre}`,
+                'sistema');
+
+            cache.proyectos = null;
+            await cargarProyectos(true);
+            closeModal();
+            showToast('Notas guardadas');
+            renderWorkspace();
+        }
+
+        // Abrir archivo en Google Drive para edición directa
+        function abrirEnDrive(fileId) {
+            // Detectar el tipo por el visor por defecto de Drive
+            // Google Docs/Sheets/Slides se abren con /edit
+            // Otros archivos se abren con /view
+            const url = `https://drive.google.com/file/d/${fileId}/view`;
+            window.open(url, '_blank');
         }
 
         function renderEvidenciasGrid(pId) {
@@ -1819,6 +1981,9 @@
             `;
         }
 
+        // ============================================
+        // RESTO DE FUNCIONES (igual que antes)
+        // ============================================
         async function subirEvidenciaProyecto(pId) {
             try {
                 await solicitarAccesoDrive();
@@ -1861,9 +2026,6 @@
             } catch (e) { console.error(e); showToast('Conecta Drive', 'error'); }
         }
 
-        // ============================================
-        // FASES
-        // ============================================
         async function avanzarFase(pId, nuevaFase) {
             const p = proyectos.find(proj => proj.id === pId);
             if (!p) return;
@@ -1906,9 +2068,6 @@
             renderWorkspace();
         }
 
-        // ============================================
-        // INCIDENCIAS modales
-        // ============================================
         function openIncidenciaModal(pId) {
             renderModal(`
                 <div class="p-6">
@@ -2009,7 +2168,7 @@
                         </button>
                     </div>
 
-                    <p class="text-[12px] mb-4 p-3 rounded-lg" style="background: var(--bg-panel); color: var(--text-primary);">${inc.descripcion || 'Sin descripción'}</p>
+                    <p class="text-[12px] mb-4 p-3 rounded-lg" style="background: var(--bg-panel); color: var(--text-primary);">${escapeHtml(inc.descripcion) || 'Sin descripción'}</p>
 
                     <div class="mb-4">
                         <div class="flex items-center justify-between mb-2">
@@ -2060,7 +2219,7 @@
                                         </div>
                                         <span class="text-[9px]" style="color: var(--text-tertiary);">${new Date(c.created_at).toLocaleString('es-CO')}</span>
                                     </div>
-                                    <p style="color: var(--text-secondary);">${c.texto}</p>
+                                    <p style="color: var(--text-secondary);">${escapeHtml(c.texto)}</p>
                                 </div>
                             `).join('')}
                         </div>
@@ -2147,9 +2306,6 @@
             else if (viewMode === 'inbox') renderWorkspace();
         }
 
-        // ============================================
-        // MÉTRICAS
-        // ============================================
         function renderMetrics() {
             const workspace = document.getElementById('workspace');
             let ingresos = 0, porCobrar = 0, completados = 0;
@@ -2196,9 +2352,6 @@
             `;
         }
 
-        // ============================================
-        // CREAR PROYECTO
-        // ============================================
         function renderCreateForm() {
             const workspace = document.getElementById('workspace');
             workspace.innerHTML = `
@@ -2271,7 +2424,7 @@
             if (tipo === 'inscripcion') {
                 const docsInsert = catalogoDocumentos.map(d => ({
                     proyecto_id: nuevoId, doc_catalogo_id: d.id,
-                    nombre: d.nombre, responsable: d.responsable, estado: 'pendiente', comentario: ''
+                    nombre: d.nombre, responsable: d.responsable, estado: 'pendiente', comentario: '', notas: ''
                 }));
                 await db.from('documentos').insert(docsInsert);
             }
@@ -2289,9 +2442,6 @@
             seleccionarProyecto(nuevoId);
         }
 
-        // ============================================
-        // LÓGICA
-        // ============================================
         async function agregarMensaje(pId, text, sender = currentUser) {
             const { error } = await db.from('chat').insert({
                 proyecto_id: pId, sender, text, date: new Date().toLocaleString('es-CO'), leido_por: [sender]
@@ -2407,7 +2557,7 @@
             if (flujo === 'inscripcion') {
                 const docsInsert = catalogoDocumentos.map(d => ({
                     proyecto_id: nuevoId, doc_catalogo_id: d.id,
-                    nombre: d.nombre, responsable: d.responsable, estado: 'pendiente', comentario: ''
+                    nombre: d.nombre, responsable: d.responsable, estado: 'pendiente', comentario: '', notas: ''
                 }));
                 await db.from('documentos').insert(docsInsert);
             }
@@ -2422,9 +2572,6 @@
             seleccionarProyecto(nuevoId);
         }
 
-        // ============================================
-        // GOOGLE DRIVE
-        // ============================================
         function initGoogleDrive() {
             if (typeof google === 'undefined' || !google.accounts) return setTimeout(initGoogleDrive, 500);
             googleTokenClient = google.accounts.oauth2.initTokenClient({ client_id: GOOGLE_CLIENT_ID, scope: DRIVE_SCOPES, callback: () => {} });
@@ -2531,7 +2678,12 @@
                         const folderId = await obtenerOCrearCarpetaProyecto(pId);
                         const base = construirNombreArchivo(doc);
                         const result = await subirArchivoADrive(folderId, file, base);
-                        await db.from('documentos').update({ estado: 'subido', comentario: `Drive: ${result.name}` })
+                        await db.from('documentos').update({
+                            estado: 'subido',
+                            comentario: `Drive: ${result.name}`,
+                            drive_file_id: result.id,
+                            drive_url: `https://drive.google.com/file/d/${result.id}/view`
+                        })
                             .eq('proyecto_id', pId).eq('doc_catalogo_id', docId);
                         await agregarMensaje(pId, `${currentUser === 'admin' ? 'Admin' : 'Cliente'} subió: ${result.name}`, 'sistema');
                         showToast('Subido');
@@ -2547,9 +2699,6 @@
             } catch (e) { console.error(e); showToast('Conecta Drive', 'error'); }
         }
 
-        // ============================================
-        // IA - CON PROXY DE VERCEL
-        // ============================================
         let aiOpen = false;
         function toggleAI() {
             aiOpen = !aiOpen;
@@ -2562,7 +2711,7 @@
             if (!question) return;
 
             const chatBox = document.getElementById('aiChat');
-            chatBox.innerHTML += `<div class="chat-bubble-me p-2.5 text-[12px] self-end max-w-[85%]">${question}</div>`;
+            chatBox.innerHTML += `<div class="chat-bubble-me p-2.5 text-[12px] self-end max-w-[85%]">${escapeHtml(question)}</div>`;
             inputEl.value = '';
             chatBox.scrollTop = chatBox.scrollHeight;
 
@@ -2571,7 +2720,6 @@
                 <span class="animate-bounce">.</span><span class="animate-bounce" style="animation-delay:.1s">.</span><span class="animate-bounce" style="animation-delay:.2s">.</span></div>`;
             chatBox.scrollTop = chatBox.scrollHeight;
 
-            // Contexto ligero para la IA
             const dbContext = JSON.stringify(proyectos
                 .filter(p => currentUser === 'admin' || p.cliente === currentUser)
                 .map(p => ({
@@ -2594,7 +2742,7 @@
                 const aiText = data.text || data.error || 'No pude procesar la respuesta.';
 
                 document.getElementById(tid).remove();
-                chatBox.innerHTML += `<div class="chat-bubble-other p-2.5 text-[12px] self-start max-w-[90%]">${aiText}</div>`;
+                chatBox.innerHTML += `<div class="chat-bubble-other p-2.5 text-[12px] self-start max-w-[90%]">${escapeHtml(aiText)}</div>`;
                 chatBox.scrollTop = chatBox.scrollHeight;
             } catch (e) {
                 console.error(e);
@@ -2603,9 +2751,6 @@
             }
         }
 
-        // ============================================
-        // INICIO
-        // ============================================
         initGoogleDrive();
         verificarSesion();
     </script>
