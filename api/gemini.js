@@ -1,6 +1,5 @@
-// api/gemini.js — Proxy seguro para Google Gemini
+// api/gemini.js — Proxy seguro para Google Gemini (soporta claves AQ.)
 export default async function handler(req, res) {
-    // CORS para permitir llamadas desde el mismo dominio
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -19,11 +18,16 @@ Responde de forma cortés, profesional y CONCISA (máximo 2-3 líneas).
 Datos actuales del sistema: ${contexto || 'sin datos'}`;
 
     try {
+        // ⚡ CAMBIO: El endpoint ya no lleva la clave en la URL.
+        // Se envía en el header 'x-goog-api-key'.
         const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent`,
             {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'x-goog-api-key': API_KEY  // ✅ Autenticación correcta para claves AQ.
+                },
                 body: JSON.stringify({
                     contents: [{ parts: [{ text: question }] }],
                     systemInstruction: { parts: [{ text: sysPrompt }] }
@@ -35,7 +39,9 @@ Datos actuales del sistema: ${contexto || 'sin datos'}`;
 
         if (!response.ok) {
             console.error('Gemini API error:', data);
-            return res.status(response.status).json({ error: data.error?.message || 'Error de Gemini' });
+            return res.status(response.status).json({ 
+                error: data.error?.message || 'Error de Gemini' 
+            });
         }
 
         const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No pude procesar la respuesta.';
