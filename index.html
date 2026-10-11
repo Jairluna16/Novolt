@@ -90,7 +90,7 @@
         .badge-inline { position: relative; top: 0; right: 0; border: none; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 5px; border-radius: 9999px; background: #DC2626; color: white; font-size: 9px; font-weight: 600; line-height: 1; }
 
         .sidebar-dark { background: var(--bg-sidebar); border-right: 1px solid rgba(255, 255, 255, 0.04); }
-        .nav-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 10px; transition: all 0.12s ease; color: var(--text-on-dark-muted); border: 1px solid transparent; cursor: pointer; background: transparent; width: 42px; height: 42px; }
+        .nav-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 10px; transition: all 0.12s ease; color: var(--text-on-dark-muted); border: 1px solid transparent; cursor: pointer; background: transparent; width: 42px; height: 42px; text-decoration: none; }
         .nav-btn:hover { color: var(--text-on-dark); background: var(--bg-sidebar-hover); }
         .nav-btn.active { background: var(--bg-sidebar-hover); color: var(--text-on-dark); border-color: rgba(255, 255, 255, 0.06); }
         .nav-btn.active i { color: var(--text-on-dark); }
@@ -149,76 +149,21 @@
         .evidencia-thumb { width: 100%; height: 100px; object-fit: cover; display: block; background: var(--bg-panel); }
         .evidencia-file-icon { width: 100%; height: 100px; display: flex; align-items: center; justify-content: center; background: var(--bg-panel); color: var(--text-secondary); }
 
-        /* ============================================
-           AVATARES
-        ============================================ */
-        .avatar {
-            position: relative;
-            border-radius: 9999px;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            font-weight: 600;
-            color: white;
-            user-select: none;
-        }
-        .avatar img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-        /* Tamaños */
+        .avatar { position: relative; border-radius: 9999px; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 600; color: white; user-select: none; }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .avatar-xs { width: 20px; height: 20px; font-size: 9px; }
         .avatar-sm { width: 28px; height: 28px; font-size: 10px; }
         .avatar-md { width: 32px; height: 32px; font-size: 11px; }
         .avatar-lg { width: 40px; height: 40px; font-size: 13px; }
-
-        /* Colores automáticos por rol (fallback si no hay imagen) */
         .avatar-admin { background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%); }
         .avatar-cliente { background: linear-gradient(180deg, #6B7280 0%, #4B5563 100%); }
-
-        /* Variante cuadrada (para el sidebar) */
         .avatar-square { border-radius: 8px; }
-
-        /* Botón de cambiar avatar (overlay) */
         .avatar-editable { cursor: pointer; }
-        .avatar-editable:hover::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.5);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .avatar-editable .avatar-overlay {
-            position: absolute;
-            inset: 0;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            background: rgba(0, 0, 0, 0.5);
-            color: white;
-            z-index: 2;
-        }
-        .avatar-editable:hover .avatar-overlay {
-            display: flex;
-        }
+        .avatar-editable .avatar-overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.5); color: white; z-index: 2; }
+        .avatar-editable:hover .avatar-overlay { display: flex; }
 
-        /* Skeleton */
-        .skeleton {
-            background: linear-gradient(90deg, var(--bg-panel) 0%, var(--bg-hover) 50%, var(--bg-panel) 100%);
-            background-size: 200% 100%;
-            animation: skeleton 1.4s ease-in-out infinite;
-            border-radius: 6px;
-        }
-        @keyframes skeleton {
-            0% { background-position: 200% 0; }
-            100% { background-position: -200% 0; }
-        }
+        .skeleton { background: linear-gradient(90deg, var(--bg-panel) 0%, var(--bg-hover) 50%, var(--bg-panel) 100%); background-size: 200% 100%; animation: skeleton 1.4s ease-in-out infinite; border-radius: 6px; }
+        @keyframes skeleton { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
         .skeleton-row { height: 12px; margin-bottom: 8px; }
         .skeleton-line-60 { width: 60%; }
         .skeleton-line-40 { width: 40%; }
@@ -391,14 +336,11 @@
             { key: 'fase_listo',    label: 'Listo',              icon: 'ph-check-circle' }
         ];
 
-        // ============================================
-        // CACHÉ Y AVATARES
-        // ============================================
         const cache = {
             proyectos: null,
             proyectosTimestamp: 0,
             TTL: 5000,
-            avatares: {} // userId o rol -> url
+            avatares: {}
         };
 
         let currentUser = null;
@@ -417,9 +359,6 @@
         let activeIncidenciaId = null;
         let bitacoraProjectId = null;
 
-        // ============================================
-        // UTILS DE RENDIMIENTO
-        // ============================================
         function debounce(fn, ms = 250) {
             let t;
             return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
@@ -435,7 +374,6 @@
             return (rol || 'CL').substring(0, 2).toUpperCase();
         }
 
-        // Genera un color de fondo estable a partir de un string
         function colorFromString(str) {
             const colores = [
                 'linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%)',
@@ -453,7 +391,6 @@
             return colores[Math.abs(hash) % colores.length];
         }
 
-        // Renderiza un avatar (con imagen o fallback a iniciales)
         function renderAvatar({ rol, nombre, avatarUrl, size = 'md', square = false, editable = false, onClick = '' }) {
             const sizeClass = `avatar-${size}`;
             const squareClass = square ? 'avatar-square' : '';
@@ -471,16 +408,8 @@
             </div>`;
         }
 
-        // Cachea el avatar por rol (ya que por ahora solo hay 1 admin y varios clientes con el mismo rol)
-        function getAvatarUrlPorRol(rol) {
-            // Por ahora, todos los mensajes con sender === 'admin' tienen el mismo avatar
-            // Lo guardamos en cache.avatares['rol_admin'] o cache.avatares['rol_cliente']
-            return cache.avatares['rol_' + rol] || null;
-        }
-
-        function setAvatarUrlPorRol(rol, url) {
-            cache.avatares['rol_' + rol] = url;
-        }
+        function getAvatarUrlPorRol(rol) { return cache.avatares['rol_' + rol] || null; }
+        function setAvatarUrlPorRol(rol, url) { cache.avatares['rol_' + rol] = url; }
 
         // ============================================
         // AUTH
@@ -505,7 +434,6 @@
             if (error) {
                 btnText.textContent = 'Entrar';
                 btnIcon.classList.remove('hidden');
-                btnLoader.classList.remove('hidden');
                 btnLoader.classList.add('hidden');
                 btn.disabled = false;
                 errorText.textContent = error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.'
@@ -559,10 +487,7 @@
             currentUserConfig = perfil.config_visual || {};
             currentUserAvatar = perfil.avatar_url || null;
 
-            // Cachear el avatar del usuario actual por su rol
-            if (currentUserAvatar) {
-                setAvatarUrlPorRol(currentUser, currentUserAvatar);
-            }
+            if (currentUserAvatar) setAvatarUrlPorRol(currentUser, currentUserAvatar);
 
             document.getElementById('loginScreen').classList.add('hidden');
             document.getElementById('appContainer').classList.remove('hidden');
@@ -571,18 +496,12 @@
             aplicarWhiteLabel();
             renderNav();
 
-            // Cargar proyectos y biblioteca en paralelo
-            await Promise.all([
-                cargarProyectos(),
-                cargarBiblioteca()
-            ]);
-
+            await Promise.all([cargarProyectos(), cargarBiblioteca()]);
             setView('inbox');
         }
 
         function renderUserHeader() {
             const avatarEl = document.getElementById('userAvatar');
-            // Determinar clase de color
             const colorClass = currentUser === 'admin' ? 'avatar-admin' : 'avatar-cliente';
 
             if (currentUserAvatar) {
@@ -593,8 +512,6 @@
                     <img src="${currentUserAvatar}" alt="${currentUserName || currentUser}" loading="lazy">
                 `;
             } else {
-                avatarEl.classList.add(colorClass);
-                avatarEl.classList.remove('avatar-admin', 'avatar-cliente');
                 avatarEl.classList.add(colorClass);
                 avatarEl.style.background = colorFromString(currentUser + (currentUserName || ''));
                 avatarEl.innerHTML = `
@@ -666,7 +583,6 @@
 
                 showToast('Subiendo foto...');
                 try {
-                    // Nombre único: {userId}/{timestamp}.{ext}
                     const ext = file.name.split('.').pop().toLowerCase();
                     const path = `${currentUserId}/${Date.now()}.${ext}`;
 
@@ -676,11 +592,9 @@
 
                     if (uploadError) throw uploadError;
 
-                    // Obtener URL pública
                     const { data: urlData } = db.storage.from('avatares').getPublicUrl(path);
                     const publicUrl = urlData.publicUrl;
 
-                    // Guardar en perfil
                     const { error: updateError } = await db
                         .from('perfiles')
                         .update({ avatar_url: publicUrl })
@@ -807,9 +721,6 @@
             showToast('Restablecido');
         }
 
-        // ============================================
-        // MODAL
-        // ============================================
         function renderModal(html) {
             document.getElementById('modalRoot').innerHTML = `
                 <div class="modal-overlay" onclick="if(event.target === this) closeModal()">
@@ -820,7 +731,7 @@
         function closeModal() { document.getElementById('modalRoot').innerHTML = ''; activeIncidenciaId = null; }
 
         // ============================================
-        // CARGA OPTIMIZADA
+        // CARGA
         // ============================================
         async function cargarProyectos(forzar = false) {
             const ahora = Date.now();
@@ -971,15 +882,13 @@
             }, 2600);
         }
 
-        function totalNoLeidos() {
-            return proyectos.reduce((s, p) => s + (p.mensajesNoLeidos || 0), 0);
-        }
+        function totalNoLeidos() { return proyectos.reduce((s, p) => s + (p.mensajesNoLeidos || 0), 0); }
         function totalIncidenciasAbiertas() {
             return Object.values(incidenciasPorProyecto).flat().filter(i => i.estado === 'abierta' || i.estado === 'en_proceso').length;
         }
 
         // ============================================
-        // NAV
+        // NAV (con botón SIMULADOR)
         // ============================================
         function renderNav() {
             const nav = document.getElementById('mainNav');
@@ -1003,6 +912,11 @@
                 <button onclick="setView('biblioteca')" class="nav-btn ${isActive('biblioteca')}" title="Biblioteca">
                     <i class="ph ph-books text-[16px]"></i>
                 </button>
+                <div style="height: 1px; background: rgba(255,255,255,0.06); margin: 6px 4px;"></div>
+                <a href="simulador.html" target="_blank" class="nav-btn" title="Simulador" style="width: 42px; height: 48px;">
+                    <i class="ph ph-flask text-[16px]"></i>
+                    <span class="text-[8px] font-medium">SIM</span>
+                </a>
                 ${currentUser === 'admin' ? `
                 <div style="height: 1px; background: rgba(255,255,255,0.06); margin: 6px 4px;"></div>
                 <button onclick="setView('create')" class="nav-btn ${isActive('create')}" title="Nuevo proyecto">
@@ -1075,7 +989,7 @@
         }
 
         // ============================================
-        // BITÁCORA con avatares
+        // BITÁCORA
         // ============================================
         function seleccionarChatBitacora(id) {
             bitacoraProjectId = id;
@@ -1167,7 +1081,6 @@
             marcarMensajesLeidos(p.id);
         }
 
-        // ⚡ Render de mensaje con avatar
         function renderChatMessage(msg) {
             const isMe = msg.sender === currentUser;
             const isSystem = msg.sender === 'sistema';
@@ -1179,7 +1092,6 @@
                 </div>
             ` : '';
 
-            // Avatar del emisor (usando cache por rol)
             const avatarUrl = getAvatarUrlPorRol(msg.sender);
             const avatarHtml = renderAvatar({
                 rol: msg.sender,
