@@ -221,7 +221,7 @@
 </head>
 <body class="h-screen w-full flex">
 
-    <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toastContainer" class="fixed bottom-20 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- LOGIN -->
     <div id="loginScreen" class="fixed inset-0 z-50 flex" style="background: var(--bg-app);">
@@ -286,7 +286,11 @@
                 </div>
             </div>
             <nav class="flex flex-col gap-1 w-full px-2 items-center" id="mainNav"></nav>
-            <div class="mt-auto flex flex-col gap-1">
+            <div class="mt-auto flex flex-col gap-1 items-center">
+                <span id="liveIndicator" class="block rounded-full mb-2" style="width: 8px; height: 8px; background: #6B7280;" title="Sin conexión en vivo"></span>
+                <button onclick="openCambiarClaveModal()" class="nav-btn" title="Cambiar contraseña">
+                    <i class="ph ph-key text-[16px]"></i>
+                </button>
                 <button onclick="openSettingsModal()" class="nav-btn" title="Personalización">
                     <i class="ph ph-gear-six text-[16px]"></i>
                 </button>
@@ -601,6 +605,11 @@
         }
 
         async function hacerLogout() {
+            detenerTiempoReal();
+            equipoUsuarios = null;
+            driveServidor = { connected: false, checked: false, email: null, secretConfigured: false };
+            if (esEscritorio) window.novoltDesktop.setBadge(0);
+            document.title = 'Novolt · Gestión de Proyectos';
             await db.auth.signOut();
             cache.proyectos = null;
             cache.avatares = {};
@@ -657,8 +666,10 @@
             aplicarWhiteLabel();
             renderNav();
 
-            await Promise.all([cargarProyectos(), cargarBiblioteca()]);
+            await Promise.all([cargarProyectos(), cargarBiblioteca(), revisarDriveServidor()]);
             setView('inbox');
+            iniciarTiempoReal();
+            pedirPermisoNotificaciones();
         }
 
         function renderUserHeader() {
@@ -1305,8 +1316,12 @@
                 <button onclick="setView('metrics')" class="nav-btn ${isActive('metrics')}" title="Métricas">
                     <i class="ph ph-chart-line-up text-[16px]"></i>
                 </button>
+                <button onclick="setView('equipo')" class="nav-btn ${isActive('equipo')}" title="Equipo y accesos">
+                    <i class="ph ph-users-three text-[16px]"></i>
+                </button>
                 ` : ''}
             `;
+            actualizarContadorGlobal();
         }
 
         async function setView(view) {
@@ -1321,6 +1336,7 @@
             else if (view === 'biblioteca') renderBibliotecaView();
             else if (view === 'create' && currentUser === 'admin') renderCreateForm();
             else if (view === 'metrics' && currentUser === 'admin') renderMetrics();
+            else if (view === 'equipo' && currentUser === 'admin') { equipoUsuarios = null; renderEquipoView(); }
         }
 
         function seleccionarProyecto(id) {
@@ -1525,10 +1541,7 @@
                             const folderId = await obtenerOCrearCarpetaProyecto(pId);
                             const baseName = `EVID_${Date.now()}_${sanitizarNombreArchivo(file.name).substring(0, 40)}`;
                             const result = await subirArchivoADrive(folderId, file, baseName);
-                            await gapi.client.drive.permissions.create({
-                                fileId: result.id,
-                                resource: { role: 'reader', type: 'anyone' }
-                            });
+                            await hacerPublicoEnDrive(result.id, pId);
                             return {
                                 drive_file_id: result.id,
                                 drive_url: `https://drive.google.com/uc?id=${result.id}`,
@@ -2152,7 +2165,7 @@
                         </h3>
                         <span class="text-[10px] font-medium tabular" style="color: var(--text-tertiary);">${docsAprobados} / ${p.documentos.length}</span>
                     </div>
-                    ${!googleAccessToken ? `
+                    ${!googleAccessToken && !driveServidor.connected ? `
                     <div class="surface-elevated p-3.5 mb-4 flex items-center justify-between gap-3">
                         <div class="flex items-start gap-2.5">
                             <i class="ph ph-google-drive-logo text-[16px] mt-0.5" style="color: var(--text-secondary);"></i>
@@ -2412,10 +2425,7 @@
                         const promesas = Array.from(input.files).map(async (file) => {
                             const baseName = `EVID_${Date.now()}_${sanitizarNombreArchivo(file.name).substring(0, 40)}`;
                             const result = await subirArchivoADrive(folderId, file, baseName);
-                            await gapi.client.drive.permissions.create({
-                                fileId: result.id,
-                                resource: { role: 'reader', type: 'anyone' }
-                            });
+                            await hacerPublicoEnDrive(result.id, pId);
                             return {
                                 proyecto_id: pId,
                                 tipo: 'general',
@@ -2669,10 +2679,7 @@
                         const promesas = Array.from(input.files).map(async (file) => {
                             const baseName = `INC_${incId}_${Date.now()}_${sanitizarNombreArchivo(file.name).substring(0, 40)}`;
                             const result = await subirArchivoADrive(folderId, file, baseName);
-                            await gapi.client.drive.permissions.create({
-                                fileId: result.id,
-                                resource: { role: 'reader', type: 'anyone' }
-                            });
+                            await hacerPublicoEnDrive(result.id, pId);
                             return {
                                 proyecto_id: pId,
                                 incidencia_id: incId,
@@ -2872,6 +2879,8 @@
         // LÓGICA
         // ============================================
         async function agregarMensaje(pId, text, sender = currentUser) {
+            ecoMensajes.push({ text, t: Date.now() });
+            if (ecoMensajes.length > 30) ecoMensajes.shift();
             const { error } = await db.from('chat').insert({
                 proyecto_id: pId, sender, text, date: new Date().toLocaleString('es-CO'), leido_por: [sender]
             });
@@ -3024,6 +3033,7 @@
 
         function solicitarAccesoDrive() {
             return new Promise((resolve, reject) => {
+                if (driveServidor.connected) return resolve('servidor');
                 if (googleAccessToken) return resolve(googleAccessToken);
                 if (!googleTokenClient) return reject(new Error('Google no inicializado'));
                 googleTokenClient.callback = (resp) => {
@@ -3039,6 +3049,11 @@
             const p = proyectos.find(proj => proj.id === pId);
             if (!p) throw new Error('No encontrado');
             if (p.drive_folder_id) return p.drive_folder_id;
+            if (driveServidor.connected) {
+                const { folderId } = await apiNovolt('drive', { action: 'folder', proyectoId: pId });
+                p.drive_folder_id = folderId;
+                return folderId;
+            }
             const nombreBase = sanitizarNombreArchivo(p.nombreProyecto).substring(0, 80);
             const qBuscar = `name contains '${nombreBase.replace(/'/g, "\\'")}' and '${DRIVE_ROOT_FOLDER_ID}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
             const search = await gapi.client.drive.files.list({ q: qBuscar, fields: 'files(id,name)', supportsAllDrives: true, includeItemsFromAllDrives: true, pageSize: 100 });
@@ -3067,6 +3082,11 @@
         async function subirArchivoADrive(folderId, file, docBaseName) {
             const ext = file.name.split('.').pop();
             const finalName = `${docBaseName}.${ext}`;
+            if (driveServidor.connected) {
+                const proy = proyectos.find(x => x.drive_folder_id === folderId);
+                if (!proy) throw new Error('Proyecto no encontrado para la carpeta');
+                return subirArchivoPorServidor(proy.id, file, finalName);
+            }
             const metadata = { name: finalName, parents: [folderId], mimeType: file.type || 'application/octet-stream' };
             const form = new FormData();
             form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
@@ -3083,10 +3103,12 @@
                 await solicitarAccesoDrive();
                 const p = proyectos.find(proj => proj.id === pId);
                 if (!p || !p.drive_folder_id) { showToast('Primero sube un archivo', 'error'); return; }
-                const archivos = (await gapi.client.drive.files.list({
-                    q: `'${p.drive_folder_id}' in parents and trashed=false`,
-                    fields: 'files(id,name)', pageSize: 100, supportsAllDrives: true, includeItemsFromAllDrives: true
-                })).result.files || [];
+                const archivos = driveServidor.connected
+                    ? (await apiNovolt('drive', { action: 'list', proyectoId: pId })).files
+                    : (await gapi.client.drive.files.list({
+                        q: `'${p.drive_folder_id}' in parents and trashed=false`,
+                        fields: 'files(id,name)', pageSize: 100, supportsAllDrives: true, includeItemsFromAllDrives: true
+                    })).result.files || [];
                 let cambios = 0;
                 for (const doc of p.documentos) {
                     if (doc.estado === 'aprobado' || doc.estado === 'subido') continue;
@@ -3143,6 +3165,372 @@
                 };
                 input.click();
             } catch (e) { console.error(e); showToast('Conecta Drive', 'error'); }
+        }
+
+        // ============================================
+        // SERVIDOR (Vercel /api)
+        // ============================================
+        async function apiNovolt(ruta, body) {
+            const { data: { session } } = await db.auth.getSession();
+            const r = await fetch(`/api/${ruta}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
+                body: JSON.stringify(body || {})
+            });
+            let data = {};
+            try { data = await r.json(); } catch (_) {}
+            if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
+            return data;
+        }
+
+        // Drive por servidor: si está conectado, nadie necesita su propia cuenta de Google
+        let driveServidor = { connected: false, checked: false, email: null, secretConfigured: false };
+        async function revisarDriveServidor() {
+            try { driveServidor = { ...(await apiNovolt('drive', { action: 'status' })), checked: true }; }
+            catch (e) { driveServidor = { connected: false, checked: true, error: e.message }; }
+        }
+
+        async function subirArchivoPorServidor(proyectoId, file, finalName) {
+            const mimeType = file.type || 'application/octet-stream';
+            const { uploadUrl } = await apiNovolt('drive', { action: 'upload-session', proyectoId, name: finalName, mimeType, size: file.size });
+            const r = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': mimeType }, body: file });
+            if (!r.ok) throw new Error('Error subiendo a Drive');
+            return await r.json();
+        }
+
+        async function hacerPublicoEnDrive(fileId, pId) {
+            if (driveServidor.connected) return apiNovolt('drive', { action: 'finalize', proyectoId: pId, fileId, publico: true });
+            return gapi.client.drive.permissions.create({ fileId, resource: { role: 'reader', type: 'anyone' } });
+        }
+
+        function conectarDriveServidor() {
+            if (typeof google === 'undefined' || !google.accounts) return showToast('Google aún no carga, intenta de nuevo', 'error');
+            const client = google.accounts.oauth2.initCodeClient({
+                client_id: GOOGLE_CLIENT_ID,
+                scope: DRIVE_SCOPES + ' openid email',
+                ux_mode: 'popup',
+                access_type: 'offline',
+                prompt: 'consent',
+                callback: async (resp) => {
+                    if (resp.error || !resp.code) return showToast('Conexión cancelada', 'error');
+                    try {
+                        showToast('Conectando Drive...');
+                        await apiNovolt('drive', { action: 'connect', code: resp.code });
+                        await revisarDriveServidor();
+                        showToast('Drive conectado al servidor');
+                        if (viewMode === 'equipo') renderEquipoView();
+                    } catch (e) { showToast(e.message, 'error'); }
+                }
+            });
+            client.requestCode();
+        }
+
+        async function desconectarDriveServidor() {
+            if (!confirm('¿Desconectar Drive del servidor? Las personas sin cuenta de Google no podrán subir archivos.')) return;
+            try { await apiNovolt('drive', { action: 'disconnect' }); await revisarDriveServidor(); renderEquipoView(); showToast('Drive desconectado'); }
+            catch (e) { showToast(e.message, 'error'); }
+        }
+
+        // ============================================
+        // EQUIPO (usuarios por correo)
+        // ============================================
+        let equipoUsuarios = null;
+        let equipoError = null;
+
+        function codigosCliente() {
+            return [...new Set(proyectos.map(p => p.cliente).filter(Boolean))].sort();
+        }
+        function etiquetaRol(rol) {
+            if (rol === 'admin') return 'Administrador';
+            if (!rol) return 'Sin acceso';
+            const n = proyectos.filter(p => p.cliente === rol).length;
+            return `Cliente ${rol.replace('kr', 'KR ')} · ${n} proyecto${n === 1 ? '' : 's'}`;
+        }
+        function opcionesRol(sel) {
+            return `<option value="admin" ${sel === 'admin' ? 'selected' : ''}>Administrador (ve todo)</option>`
+                + codigosCliente().map(c => `<option value="${escapeHtml(c)}" ${sel === c ? 'selected' : ''}>${escapeHtml(etiquetaRol(c))}</option>`).join('')
+                + (sel && sel !== 'admin' && !codigosCliente().includes(sel) ? `<option value="${escapeHtml(sel)}" selected>Cliente ${escapeHtml(sel)} · 0 proyectos</option>` : '')
+                + `<option value="__nuevo">Otro código de cliente…</option>`;
+        }
+
+        async function cargarEquipo() {
+            try { equipoUsuarios = (await apiNovolt('usuarios', { action: 'list' })).usuarios; equipoError = null; }
+            catch (e) { equipoUsuarios = []; equipoError = e.message; }
+        }
+
+        async function renderEquipoView() {
+            const workspace = document.getElementById('workspace');
+            if (equipoUsuarios === null) {
+                workspace.innerHTML = `<div class="max-w-[960px] mx-auto p-7"><div class="skeleton skeleton-row skeleton-line-40"></div><div class="skeleton skeleton-row skeleton-line-60"></div></div>`;
+                await Promise.all([cargarEquipo(), revisarDriveServidor()]);
+                if (viewMode !== 'equipo') return;
+            }
+            const filas = (equipoUsuarios || []).map(u => `
+                <tr style="border-top: 1px solid rgba(0,0,0,0.05);">
+                    <td class="py-2.5 pr-3">
+                        <div class="flex items-center gap-2.5">
+                            ${renderAvatar({ rol: u.rol || 'x', nombre: u.nombre || u.email, size: 'sm' })}
+                            <div class="min-w-0">
+                                <p class="text-[12.5px] font-semibold truncate" style="color: var(--text-primary);">${escapeHtml(u.nombre || '—')} ${u.esYo ? '<span class="pill" style="padding:1px 6px;">Tú</span>' : ''}</p>
+                                <p class="text-[11px] truncate" style="color: var(--text-tertiary);">${escapeHtml(u.email)}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-2.5 pr-3">
+                        <select class="input" style="padding: 6px 8px; font-size: 11.5px;" onchange="cambiarRolUsuario('${u.id}', this)" ${u.esYo ? 'disabled' : ''}>${opcionesRol(u.rol)}</select>
+                    </td>
+                    <td class="py-2.5 pr-3 text-[11px]" style="color: var(--text-tertiary);">${u.ultimoAcceso ? new Date(u.ultimoAcceso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Nunca'}</td>
+                    <td class="py-2.5 text-right whitespace-nowrap">
+                        <button class="btn btn-ghost btn-sm" title="Generar nueva contraseña" onclick="resetearClaveUsuario('${u.id}', '${escapeHtml(u.email)}', '${escapeHtml(u.nombre || '')}')"><i class="ph ph-key text-[13px]"></i></button>
+                        ${u.esYo ? '' : `<button class="btn btn-danger btn-sm" title="Quitar acceso" onclick="eliminarUsuario('${u.id}', '${escapeHtml(u.email)}')"><i class="ph ph-trash text-[13px]"></i></button>`}
+                    </td>
+                </tr>`).join('');
+
+            const ds = driveServidor;
+            workspace.innerHTML = `
+            <div class="max-w-[960px] mx-auto p-7 fade-in pb-16">
+                <div class="mb-6">
+                    <h1 class="text-[22px] font-bold" style="color: var(--text-primary);">Equipo y accesos</h1>
+                    <p class="text-[12px] mt-1" style="color: var(--text-tertiary);">Agrega personas por correo para que entren a Novolt y suban documentos a sus proyectos.</p>
+                </div>
+
+                <div class="surface-elevated p-4 mb-4 flex items-center justify-between gap-4 flex-wrap">
+                    <div class="flex items-start gap-3">
+                        <div class="stat-icon" style="background: ${ds.connected ? 'rgba(16,185,129,0.12)' : 'var(--sun-soft)'}; color: ${ds.connected ? '#059669' : '#B45309'};"><i class="ph-fill ph-google-drive-logo"></i></div>
+                        <div>
+                            <p class="text-[13px] font-semibold" style="color: var(--text-primary);">Drive del servidor ${ds.connected ? '· Conectado' : '· No conectado'}</p>
+                            <p class="text-[11.5px] mt-0.5" style="color: var(--text-tertiary);">${ds.connected
+                                ? `Todos suben a tu Drive${ds.email ? ` (${escapeHtml(ds.email)})` : ''} sin necesitar cuenta de Google.`
+                                : ds.secretConfigured === false
+                                    ? 'Falta configurar el servidor (GOOGLE_CLIENT_SECRET y SUPABASE_SERVICE_ROLE_KEY en Vercel). Mientras tanto, cada persona sube con su propia cuenta de Google.'
+                                    : 'Conéctalo una vez con tu cuenta de Google para que nadie más la necesite.'}</p>
+                        </div>
+                    </div>
+                    ${ds.connected
+                        ? `<button class="btn btn-ghost" onclick="desconectarDriveServidor()"><i class="ph ph-plugs"></i> Desconectar</button>`
+                        : `<button class="btn btn-primary" onclick="conectarDriveServidor()" ${ds.secretConfigured === false ? 'disabled' : ''}><i class="ph ph-plug"></i> Conectar Drive</button>`}
+                </div>
+
+                <div class="surface-elevated p-5 mb-4">
+                    <p class="text-[13px] font-semibold mb-3" style="color: var(--text-primary);"><i class="ph ph-user-plus"></i> Agregar persona</p>
+                    <div class="grid grid-cols-1 md:grid-cols-[1.4fr_1fr_1.3fr_auto] gap-2 items-end">
+                        <div><label class="block text-[11px] font-medium mb-1" style="color: var(--text-secondary);">Correo</label><input id="eqEmail" type="email" class="input" placeholder="persona@correo.com"></div>
+                        <div><label class="block text-[11px] font-medium mb-1" style="color: var(--text-secondary);">Nombre</label><input id="eqNombre" type="text" class="input" placeholder="Nombre"></div>
+                        <div><label class="block text-[11px] font-medium mb-1" style="color: var(--text-secondary);">Qué puede ver</label><select id="eqRol" class="input" onchange="if(this.value==='__nuevo'){const c=prompt('Código del cliente (ej: kr7). Verá los proyectos con ese código.'); if(c){const o=new Option('Cliente '+c+' · 0 proyectos', c.trim(), true, true); this.add(o, this.options.length-1);} else this.selectedIndex=0;}">${opcionesRol(codigosCliente()[0] || 'admin')}</select></div>
+                        <button class="btn btn-primary" style="padding: 9px 14px;" onclick="crearUsuarioEquipo(this)"><i class="ph ph-plus"></i> Agregar</button>
+                    </div>
+                    <p class="text-[10.5px] mt-2.5" style="color: var(--text-tertiary);">Se le crea una contraseña que podrás copiar y enviarle. Después puede cambiarla desde su perfil.</p>
+                </div>
+
+                <div class="surface-elevated p-5">
+                    <p class="text-[13px] font-semibold mb-2" style="color: var(--text-primary);">Personas con acceso ${equipoUsuarios ? `<span class="pill">${equipoUsuarios.length}</span>` : ''}</p>
+                    ${equipoError ? `<div class="text-[11.5px] rounded-lg p-3 mb-2" style="background:#FEF2F2; color:#991B1B;"><i class="ph ph-warning-circle"></i> ${escapeHtml(equipoError)}</div>` : ''}
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead><tr class="text-[10px] uppercase tracking-[0.08em]" style="color: var(--text-tertiary);"><th class="py-2 font-semibold">Persona</th><th class="py-2 font-semibold">Acceso</th><th class="py-2 font-semibold">Último ingreso</th><th></th></tr></thead>
+                            <tbody>${filas || `<tr><td colspan="4" class="py-6 text-center text-[12px]" style="color: var(--text-tertiary);">${equipoError ? '' : 'Aún no hay personas'}</td></tr>`}</tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function mostrarCredenciales(email, nombre, clave, titulo) {
+            const url = location.origin;
+            const msg = `Hola${nombre ? ' ' + nombre : ''}, ya tienes acceso a Novolt para seguir tu proyecto y subir documentos.\n\nEntra en: ${url}\nCorreo: ${email}\nContraseña: ${clave}\n\nPuedes cambiar la contraseña desde tu perfil.`;
+            window.__credMsg = msg;
+            renderModal(`
+                <div class="p-6">
+                    <div class="flex items-center gap-2.5 mb-4"><div class="stat-icon" style="background: rgba(16,185,129,0.12); color:#059669;"><i class="ph-fill ph-check-circle"></i></div><h3 class="text-[16px] font-bold" style="color: var(--text-primary);">${titulo}</h3></div>
+                    <p class="text-[12px] mb-3" style="color: var(--text-secondary);">Copia este mensaje y envíaselo (WhatsApp o correo). La contraseña no se vuelve a mostrar.</p>
+                    <pre class="text-[12px] p-3 rounded-lg whitespace-pre-wrap" style="background: var(--bg-panel); border: 1px solid rgba(0,0,0,0.06); color: var(--text-primary); font-family: inherit;">${escapeHtml(msg)}</pre>
+                    <div class="flex justify-end gap-2 mt-4">
+                        <button class="btn" onclick="closeModal()">Cerrar</button>
+                        <button class="btn btn-primary" onclick="navigator.clipboard.writeText(window.__credMsg).then(()=>showToast('Mensaje copiado'))"><i class="ph ph-copy"></i> Copiar mensaje</button>
+                    </div>
+                </div>`);
+        }
+
+        async function crearUsuarioEquipo(btn) {
+            const email = document.getElementById('eqEmail').value.trim();
+            const nombre = document.getElementById('eqNombre').value.trim();
+            const rol = document.getElementById('eqRol').value;
+            if (!email) return showToast('Escribe el correo', 'error');
+            if (!rol || rol === '__nuevo') return showToast('Elige qué puede ver', 'error');
+            btn.disabled = true;
+            try {
+                const r = await apiNovolt('usuarios', { action: 'create', email, nombre, rol });
+                await cargarEquipo();
+                renderEquipoView();
+                mostrarCredenciales(r.email, nombre, r.clave, 'Persona agregada');
+            } catch (e) { showToast(e.message, 'error'); btn.disabled = false; }
+        }
+
+        async function cambiarRolUsuario(id, sel) {
+            let rol = sel.value;
+            if (rol === '__nuevo') {
+                const c = prompt('Código del cliente (ej: kr7):');
+                if (!c) { renderEquipoView(); return; }
+                rol = c.trim();
+            }
+            try { await apiNovolt('usuarios', { action: 'update', id, rol }); await cargarEquipo(); renderEquipoView(); showToast('Acceso actualizado'); }
+            catch (e) { showToast(e.message, 'error'); renderEquipoView(); }
+        }
+
+        async function resetearClaveUsuario(id, email, nombre) {
+            if (!confirm(`¿Generar una nueva contraseña para ${email}? La anterior dejará de funcionar.`)) return;
+            try { const r = await apiNovolt('usuarios', { action: 'reset-password', id }); mostrarCredenciales(email, nombre, r.clave, 'Nueva contraseña'); }
+            catch (e) { showToast(e.message, 'error'); }
+        }
+
+        async function eliminarUsuario(id, email) {
+            if (!confirm(`¿Quitar el acceso de ${email}? Ya no podrá entrar a Novolt. Sus proyectos y documentos no se borran.`)) return;
+            try { await apiNovolt('usuarios', { action: 'delete', id }); await cargarEquipo(); renderEquipoView(); showToast('Acceso eliminado'); }
+            catch (e) { showToast(e.message, 'error'); }
+        }
+
+        function openCambiarClaveModal() {
+            renderModal(`
+                <div class="p-6">
+                    <h3 class="text-[16px] font-bold mb-1" style="color: var(--text-primary);">Cambiar contraseña</h3>
+                    <p class="text-[12px] mb-4" style="color: var(--text-tertiary);">${escapeHtml(currentUserEmail || '')}</p>
+                    <label class="block text-[11px] font-medium mb-1" style="color: var(--text-secondary);">Nueva contraseña (mínimo 8 caracteres)</label>
+                    <input id="nuevaClave" type="password" class="input mb-2" autocomplete="new-password">
+                    <label class="block text-[11px] font-medium mb-1" style="color: var(--text-secondary);">Repítela</label>
+                    <input id="nuevaClave2" type="password" class="input" autocomplete="new-password" onkeypress="if(event.key==='Enter') guardarNuevaClave()">
+                    <div class="flex justify-end gap-2 mt-5">
+                        <button class="btn" onclick="closeModal()">Cancelar</button>
+                        <button class="btn btn-primary" onclick="guardarNuevaClave()">Guardar</button>
+                    </div>
+                </div>`);
+            setTimeout(() => document.getElementById('nuevaClave')?.focus(), 50);
+        }
+
+        async function guardarNuevaClave() {
+            const a = document.getElementById('nuevaClave').value, b = document.getElementById('nuevaClave2').value;
+            if (a.length < 8) return showToast('Mínimo 8 caracteres', 'error');
+            if (a !== b) return showToast('Las contraseñas no coinciden', 'error');
+            const { error } = await db.auth.updateUser({ password: a });
+            if (error) return showToast(error.message, 'error');
+            closeModal(); showToast('Contraseña actualizada');
+        }
+
+        // ============================================
+        // TIEMPO REAL + NOTIFICACIONES
+        // ============================================
+        let canalTiempoReal = null;
+        let estadoTiempoReal = 'off';
+        const ecoMensajes = [];
+        const esEscritorio = !!window.novoltDesktop;
+
+        function proyectoVisible(pId) {
+            const p = proyectos.find(x => x.id === pId);
+            return p && (currentUser === 'admin' || p.cliente === currentUser) ? p : null;
+        }
+
+        function iniciarTiempoReal() {
+            detenerTiempoReal();
+            const tablas = ['chat', 'documentos', 'incidencias', 'incidencias_comentarios', 'evidencias', 'proyectos'];
+            let canal = db.channel('novolt-live');
+            tablas.forEach(t => { canal = canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, (payload) => alCambioTiempoReal(t, payload)); });
+            canalTiempoReal = canal.subscribe((status) => { estadoTiempoReal = status === 'SUBSCRIBED' ? 'on' : (status === 'CLOSED' ? 'off' : 'error'); pintarIndicadorTiempoReal(); });
+        }
+        function detenerTiempoReal() {
+            if (canalTiempoReal) { db.removeChannel(canalTiempoReal); canalTiempoReal = null; }
+            estadoTiempoReal = 'off';
+        }
+
+        function pintarIndicadorTiempoReal() {
+            const el = document.getElementById('liveIndicator');
+            if (!el) return;
+            const on = estadoTiempoReal === 'on';
+            el.title = on ? 'En vivo: recibes cambios al instante' : 'Sin conexión en vivo';
+            el.style.background = on ? '#10B981' : '#6B7280';
+            el.style.boxShadow = on ? '0 0 0 3px rgba(16,185,129,0.25)' : 'none';
+        }
+
+        const refrescarPorTiempoReal = debounce(async () => {
+            cache.proyectos = null;
+            await cargarProyectos(true);
+            renderNav();
+            renderProjectList();
+            const ae = document.activeElement;
+            const escribiendo = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable);
+            if (document.getElementById('modalRoot').innerHTML.trim() || escribiendo) return;
+            if (viewMode === 'inbox') renderWorkspace();
+            else if (viewMode === 'bitacora') renderBitacoraView();
+            else if (viewMode === 'incidencias') renderIncidenciasView();
+        }, 600);
+
+        function alCambioTiempoReal(tabla, payload) {
+            const row = payload.new || {};
+            if (tabla === 'chat' && payload.eventType === 'INSERT') {
+                const p = proyectoVisible(row.proyecto_id);
+                const esMio = row.sender === currentUser;
+                const eco = row.sender === 'sistema' && ecoMensajes.some(e => e.text === row.text && Date.now() - e.t < 20000);
+                if (p && !esMio && !eco) {
+                    const quien = row.sender === 'sistema' ? '' : (row.sender === 'admin' ? 'Novolt: ' : 'Cliente: ');
+                    notificar(p.nombreProyecto, quien + (row.text || 'Nuevo mensaje'), p.id, row.sender === 'sistema' ? 'inbox' : 'bitacora');
+                }
+            } else if (tabla === 'incidencias_comentarios' && payload.eventType === 'INSERT' && row.autor !== currentUser) {
+                const pId = Object.keys(incidenciasPorProyecto).map(Number).find(k => (incidenciasPorProyecto[k] || []).some(i => i.id === row.incidencia_id));
+                const p = pId !== undefined ? proyectoVisible(pId) : null;
+                if (p) notificar(`Incidencia · ${p.nombreProyecto}`, row.texto || 'Nuevo comentario', p.id, 'incidencias');
+            }
+            refrescarPorTiempoReal();
+        }
+
+        function sonidoAviso() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                [880, 1320].forEach((f, i) => {
+                    const o = ctx.createOscillator(), gn = ctx.createGain();
+                    o.frequency.value = f; o.type = 'sine';
+                    gn.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.12);
+                    gn.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + i * 0.12 + 0.02);
+                    gn.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.12 + 0.25);
+                    o.connect(gn).connect(ctx.destination); o.start(ctx.currentTime + i * 0.12); o.stop(ctx.currentTime + i * 0.12 + 0.3);
+                });
+            } catch (_) {}
+        }
+
+        function abrirDesdeNotificacion(pId, vista) {
+            window.focus();
+            if (esEscritorio) window.novoltDesktop.focus();
+            if (vista === 'bitacora') { bitacoraProjectId = pId; activeProjectId = pId; setView('bitacora'); }
+            else if (vista === 'incidencias') setView('incidencias');
+            else seleccionarProyecto(pId);
+        }
+
+        function notificar(titulo, cuerpo, pId, vista = 'inbox') {
+            const enPrimerPlano = document.hasFocus() && document.visibilityState === 'visible';
+            if (enPrimerPlano) {
+                const container = document.getElementById('toastContainer');
+                const el = document.createElement('div');
+                el.className = 'toast-enter surface-elevated flex items-start gap-2.5 p-3 cursor-pointer';
+                el.style.cssText = 'pointer-events:auto; width: 300px; border-left: 3px solid var(--sun);';
+                el.innerHTML = `<i class="ph-fill ph-bell-ringing text-[16px] mt-0.5" style="color: var(--sun-deep);"></i><div class="min-w-0"><p class="text-[12px] font-semibold truncate" style="color: var(--text-primary);">${escapeHtml(titulo)}</p><p class="text-[11.5px] mt-0.5 line-clamp-2" style="color: var(--text-secondary);">${escapeHtml(cuerpo)}</p></div>`;
+                el.onclick = () => { el.remove(); abrirDesdeNotificacion(pId, vista); };
+                container.appendChild(el);
+                setTimeout(() => { el.style.transition = 'all 0.3s ease'; el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 6000);
+            } else if ('Notification' in window && Notification.permission === 'granted') {
+                const n = new Notification(titulo, { body: cuerpo, tag: `novolt-${pId}-${Date.now()}`, silent: false });
+                n.onclick = () => { n.close(); abrirDesdeNotificacion(pId, vista); };
+                if (esEscritorio) window.novoltDesktop.flash();
+            }
+            sonidoAviso();
+        }
+
+        function actualizarContadorGlobal() {
+            const n = totalNoLeidos() + (currentUser ? totalIncidenciasAbiertas() : 0);
+            document.title = (n > 0 ? `(${n}) ` : '') + 'Novolt · Gestión de Proyectos';
+            if (esEscritorio) window.novoltDesktop.setBadge(totalNoLeidos());
+        }
+
+        function pedirPermisoNotificaciones() {
+            if (!('Notification' in window) || Notification.permission !== 'default') return;
+            const pedir = () => { Notification.requestPermission(); document.removeEventListener('click', pedir); };
+            document.addEventListener('click', pedir);
         }
 
         // ============================================
