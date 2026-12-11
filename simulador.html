@@ -3,30 +3,32 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Smart Energy · Simulador Híbrido CREG 174</title>
-    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png">
-    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png">
-    <meta name="theme-color" content="#ff6a45">
+    <title>Novolt · Simulador Híbrido CREG 174</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%27108%2046%20128%20128%27%3E%3Cg%20fill%3D%27%23FFCF33%27%20stroke%3D%27%23FFCF33%27%20stroke-width%3D%272.5%27%20stroke-linejoin%3D%27round%27%3E%3Cpolygon%20points%3D%27172.0%2C49.0%20176.5%2C63.0%20167.5%2C63.0%27%2F%3E%3Cpolygon%20points%3D%27195.3%2C53.6%20194.1%2C68.3%20185.8%2C64.9%27%2F%3E%3Cpolygon%20points%3D%27215.1%2C66.9%20208.4%2C79.9%20202.1%2C73.6%27%2F%3E%3Cpolygon%20points%3D%27228.4%2C86.7%20217.1%2C96.2%20213.7%2C87.9%27%2F%3E%3Cpolygon%20points%3D%27233.0%2C110.0%20219.0%2C114.5%20219.0%2C105.5%27%2F%3E%3Cpolygon%20points%3D%27228.4%2C133.3%20213.7%2C132.1%20217.1%2C123.8%27%2F%3E%3Cpolygon%20points%3D%27215.1%2C153.1%20202.1%2C146.4%20208.4%2C140.1%27%2F%3E%3Cpolygon%20points%3D%27195.3%2C166.4%20185.8%2C155.1%20194.1%2C151.7%27%2F%3E%3Cpolygon%20points%3D%27172.0%2C171.0%20167.5%2C157.0%20176.5%2C157.0%27%2F%3E%3Cpolygon%20points%3D%27148.7%2C166.4%20149.9%2C151.7%20158.2%2C155.1%27%2F%3E%3Cpolygon%20points%3D%27128.9%2C153.1%20135.6%2C140.1%20141.9%2C146.4%27%2F%3E%3Cpolygon%20points%3D%27115.6%2C133.3%20126.9%2C123.8%20130.3%2C132.1%27%2F%3E%3Cpolygon%20points%3D%27111.0%2C110.0%20125.0%2C105.5%20125.0%2C114.5%27%2F%3E%3Cpolygon%20points%3D%27115.6%2C86.7%20130.3%2C87.9%20126.9%2C96.2%27%2F%3E%3Cpolygon%20points%3D%27128.9%2C66.9%20141.9%2C73.6%20135.6%2C79.9%27%2F%3E%3Cpolygon%20points%3D%27148.7%2C53.6%20158.2%2C64.9%20149.9%2C68.3%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27172%27%20cy%3D%27110%27%20r%3D%2740%27%20fill%3D%27%23FFCF33%27%2F%3E%3C%2Fsvg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%27108%2046%20128%20128%27%3E%3Cg%20fill%3D%27%23FFCF33%27%20stroke%3D%27%23FFCF33%27%20stroke-width%3D%272.5%27%20stroke-linejoin%3D%27round%27%3E%3Cpolygon%20points%3D%27172.0%2C49.0%20176.5%2C63.0%20167.5%2C63.0%27%2F%3E%3Cpolygon%20points%3D%27195.3%2C53.6%20194.1%2C68.3%20185.8%2C64.9%27%2F%3E%3Cpolygon%20points%3D%27215.1%2C66.9%20208.4%2C79.9%20202.1%2C73.6%27%2F%3E%3Cpolygon%20points%3D%27228.4%2C86.7%20217.1%2C96.2%20213.7%2C87.9%27%2F%3E%3Cpolygon%20points%3D%27233.0%2C110.0%20219.0%2C114.5%20219.0%2C105.5%27%2F%3E%3Cpolygon%20points%3D%27228.4%2C133.3%20213.7%2C132.1%20217.1%2C123.8%27%2F%3E%3Cpolygon%20points%3D%27215.1%2C153.1%20202.1%2C146.4%20208.4%2C140.1%27%2F%3E%3Cpolygon%20points%3D%27195.3%2C166.4%20185.8%2C155.1%20194.1%2C151.7%27%2F%3E%3Cpolygon%20points%3D%27172.0%2C171.0%20167.5%2C157.0%20176.5%2C157.0%27%2F%3E%3Cpolygon%20points%3D%27148.7%2C166.4%20149.9%2C151.7%20158.2%2C155.1%27%2F%3E%3Cpolygon%20points%3D%27128.9%2C153.1%20135.6%2C140.1%20141.9%2C146.4%27%2F%3E%3Cpolygon%20points%3D%27115.6%2C133.3%20126.9%2C123.8%20130.3%2C132.1%27%2F%3E%3Cpolygon%20points%3D%27111.0%2C110.0%20125.0%2C105.5%20125.0%2C114.5%27%2F%3E%3Cpolygon%20points%3D%27115.6%2C86.7%20130.3%2C87.9%20126.9%2C96.2%27%2F%3E%3Cpolygon%20points%3D%27128.9%2C66.9%20141.9%2C73.6%20135.6%2C79.9%27%2F%3E%3Cpolygon%20points%3D%27148.7%2C53.6%20158.2%2C64.9%20149.9%2C68.3%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27172%27%20cy%3D%27110%27%20r%3D%2740%27%20fill%3D%27%23FFCF33%27%2F%3E%3C%2Fsvg%3E">
+    <meta name="theme-color" content="#14232B">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
         * { box-sizing: border-box; }
         :root {
-            --bg: #f4f5f7;
-            --bg-inset: #eef0f3;
+            --bg: #F3F4F2;
+            --bg-inset: #ECEEEB;
             --panel: #ffffff;
-            --panel-soft: #fafbfc;
+            --panel-soft: #F9FAF8;
             --line: rgba(0,0,0,0.06);
             --line-strong: rgba(0,0,0,0.10);
-            --text: #0f172a;
-            --text-soft: #475569;
-            --text-faint: #94a3b8;
-            --accent-1: #ff6a45;
-            --accent-2: #ff4d78;
-            --accent-grad: linear-gradient(135deg, #ff6a45 0%, #ff4d78 100%);
-            --primary: #0f172a;
+            --text: #14212A;
+            --text-soft: #5B6870;
+            --text-faint: #95A0A6;
+            --accent-1: #E9A800;
+            --accent-2: #FFCF33;
+            --accent-grad: linear-gradient(135deg, #F5B800 0%, #FFD84D 100%);
+            --accent-ink: #16262F;
+            --accent-text-grad: linear-gradient(135deg, #16262F 0%, #3B5A68 100%);
+            --primary: #16262F;
             --success: #16a34a;
             --info: #3b82f6;
             --warning: #f59e0b;
@@ -38,10 +40,10 @@
             --shadow-card-hover: 0 2px 4px rgba(0,0,0,0.04), 0 8px 16px -4px rgba(0,0,0,0.06);
         }
         body.dark {
-            --bg: #0b1120;
-            --bg-inset: #0f172a;
-            --panel: #111827;
-            --panel-soft: #1e293b;
+            --bg: #0E191F;
+            --bg-inset: #111F26;
+            --panel: #14232B;
+            --panel-soft: #1B2E38;
             --line: rgba(255,255,255,0.08);
             --line-strong: rgba(255,255,255,0.14);
             --text: #f1f5f9;
@@ -92,10 +94,10 @@
         /* ============ TOPBAR CON LOGO ============ */
         .topbar {
             position: relative;
-            background-image: url('https://raw.githubusercontent.com/Jairluna16/AUDIOS/refs/heads/main/Dise%C3%B1o%20sin%20t%C3%ADtulo%20(5).png');
+            background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%2710%2024%20522%20152%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%2316262F%27%20stroke-width%3D%2722%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M30%20139V112a31%2031%200%200%201%2062%200v27%27%2F%3E%3Cpath%20d%3D%27M253%2081l30%2058%2030-58%27%2F%3E%3Ccircle%20cx%3D%27373%27%20cy%3D%27110%27%20r%3D%2729%27%2F%3E%3Cpath%20d%3D%27M443%2040v82q0%2017%2017%2017%27%2F%3E%3Cpath%20d%3D%27M493%2055v67q0%2017%2017%2017q5%200%209-3%27%2F%3E%3Cpath%20d%3D%27M479%2081h35%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27%23FFCF33%27%20stroke%3D%27%23FFCF33%27%20stroke-width%3D%272.5%27%20stroke-linejoin%3D%27round%27%3E%3Cpolygon%20points%3D%27172.0%2C49.0%20176.5%2C63.0%20167.5%2C63.0%27%2F%3E%3Cpolygon%20points%3D%27195.3%2C53.6%20194.1%2C68.3%20185.8%2C64.9%27%2F%3E%3Cpolygon%20points%3D%27215.1%2C66.9%20208.4%2C79.9%20202.1%2C73.6%27%2F%3E%3Cpolygon%20points%3D%27228.4%2C86.7%20217.1%2C96.2%20213.7%2C87.9%27%2F%3E%3Cpolygon%20points%3D%27233.0%2C110.0%20219.0%2C114.5%20219.0%2C105.5%27%2F%3E%3Cpolygon%20points%3D%27228.4%2C133.3%20213.7%2C132.1%20217.1%2C123.8%27%2F%3E%3Cpolygon%20points%3D%27215.1%2C153.1%20202.1%2C146.4%20208.4%2C140.1%27%2F%3E%3Cpolygon%20points%3D%27195.3%2C166.4%20185.8%2C155.1%20194.1%2C151.7%27%2F%3E%3Cpolygon%20points%3D%27172.0%2C171.0%20167.5%2C157.0%20176.5%2C157.0%27%2F%3E%3Cpolygon%20points%3D%27148.7%2C166.4%20149.9%2C151.7%20158.2%2C155.1%27%2F%3E%3Cpolygon%20points%3D%27128.9%2C153.1%20135.6%2C140.1%20141.9%2C146.4%27%2F%3E%3Cpolygon%20points%3D%27115.6%2C133.3%20126.9%2C123.8%20130.3%2C132.1%27%2F%3E%3Cpolygon%20points%3D%27111.0%2C110.0%20125.0%2C105.5%20125.0%2C114.5%27%2F%3E%3Cpolygon%20points%3D%27115.6%2C86.7%20130.3%2C87.9%20126.9%2C96.2%27%2F%3E%3Cpolygon%20points%3D%27128.9%2C66.9%20141.9%2C73.6%20135.6%2C79.9%27%2F%3E%3Cpolygon%20points%3D%27148.7%2C53.6%20158.2%2C64.9%20149.9%2C68.3%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27172%27%20cy%3D%27110%27%20r%3D%2740%27%20fill%3D%27%23FFCF33%27%2F%3E%3C%2Fsvg%3E");
             background-repeat: no-repeat;
             background-position: left 16px center;
-            background-size: auto 48px;
+            background-size: auto 30px;
             background-color: var(--panel);
             border-bottom: 1px solid var(--line);
             padding: 0 16px;
@@ -129,7 +131,7 @@
             gap: 6px;
             padding: 7px 14px;
             background: var(--accent-grad);
-            color: #fff;
+            color: var(--accent-ink);
             border: none;
             border-radius: 20px;
             font-family: inherit;
@@ -140,20 +142,20 @@
             transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
             box-shadow:
                 inset 0 1px 0 rgba(255,255,255,0.3),
-                0 4px 10px rgba(255,106,69,0.28);
+                0 4px 10px rgba(245,184,0,0.28);
             text-transform: uppercase;
         }
         .btn-simulador:hover {
             transform: translateY(-1px);
             box-shadow:
                 inset 0 1px 0 rgba(255,255,255,0.3),
-                0 6px 16px rgba(255,106,69,0.4);
+                0 6px 16px rgba(245,184,0,0.4);
         }
         .btn-simulador i { font-size: 14px; }
         .btn-simulador .pulse-dot {
             width: 6px; height: 6px; border-radius: 50%;
-            background: #fff;
-            box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
+            background: var(--accent-ink);
+            box-shadow: 0 0 0 2px rgba(22,38,47,0.2);
             animation: pulseDot 1.8s ease-in-out infinite;
         }
         @keyframes pulseDot {
@@ -257,7 +259,7 @@
             font-family: inherit;
             transition: all 0.15s ease;
         }
-        .input-light:focus { border-color: var(--accent-1); box-shadow: 0 0 0 3px rgba(255,106,69,0.12); }
+        .input-light:focus { border-color: var(--accent-1); box-shadow: 0 0 0 3px rgba(245,184,0,0.12); }
         .label-mini { font-size: 10px; font-weight: 600; color: var(--text-soft); margin-bottom: 3px; display: block; }
 
         .scrubber-input {
@@ -297,10 +299,10 @@
         .btn-primary { background: var(--primary); color: var(--panel); }
         .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 8px rgba(0,0,0,0.12); }
         .btn-accent {
-            background: var(--accent-grad); color: #fff;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 4px 10px rgba(255,106,69,0.25);
+            background: var(--accent-grad); color: var(--accent-ink);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 4px 10px rgba(245,184,0,0.25);
         }
-        .btn-accent:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 14px rgba(255,106,69,0.35); }
+        .btn-accent:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 14px rgba(245,184,0,0.35); }
         .btn-ghost {
             background: var(--panel); color: var(--text-soft);
             border: 1px solid var(--line-strong);
@@ -484,20 +486,20 @@
         .bill-table tr.saldo-row td { color: var(--success); font-weight: 700; }
 
         .narrative-box {
-            background: linear-gradient(135deg, rgba(255,106,69,0.06) 0%, rgba(255,77,120,0.06) 100%);
-            border: 1px solid rgba(255,106,69,0.2);
+            background: linear-gradient(135deg, rgba(245,184,0,0.06) 0%, rgba(255,216,77,0.06) 100%);
+            border: 1px solid rgba(245,184,0,0.2);
             border-radius: var(--radius-md);
             padding: 12px 14px;
         }
         body.dark .narrative-box {
-            background: linear-gradient(135deg, rgba(255,106,69,0.10) 0%, rgba(255,77,120,0.10) 100%);
+            background: linear-gradient(135deg, rgba(245,184,0,0.10) 0%, rgba(255,216,77,0.10) 100%);
         }
         .narrative-box .n-icon {
             width: 28px; height: 28px; border-radius: 8px;
-            background: var(--accent-grad); color: #fff;
+            background: var(--accent-grad); color: var(--accent-ink);
             display: flex; align-items: center; justify-content: center;
             font-size: 15px; flex-shrink: 0;
-            box-shadow: 0 4px 10px rgba(255,106,69,0.3);
+            box-shadow: 0 4px 10px rgba(245,184,0,0.3);
         }
         .narrative-text {
             font-size: 11px; line-height: 1.5; color: var(--text-soft);
@@ -623,7 +625,7 @@
             overflow: hidden;
         }
         .sim-hero {
-            background: var(--accent-grad);
+            background: radial-gradient(70% 120% at 100% 0%, rgba(255,207,51,0.45) 0%, rgba(255,207,51,0) 60%), radial-gradient(90% 140% at 100% 0%, #24434F 0%, #16262F 55%, #111D24 100%);
             padding: 26px 28px 22px;
             color: #fff;
             position: relative;
@@ -793,6 +795,13 @@
             .topbar::after { width: 100%; background: linear-gradient(90deg, transparent 0%, var(--panel) 55%, var(--panel) 100%); }
             .btn-simulador .label { display: none; }
         }
+
+        /* ====== MARCA NOVOLT ====== */
+        h1, h2, h3, .card-title, .sim-brand { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+        ::selection { background: rgba(255,207,51,0.28); }
+        body.dark .topbar { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%2710%2024%20522%20152%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23FFFFFF%27%20stroke-width%3D%2722%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M30%20139V112a31%2031%200%200%201%2062%200v27%27%2F%3E%3Cpath%20d%3D%27M253%2081l30%2058%2030-58%27%2F%3E%3Ccircle%20cx%3D%27373%27%20cy%3D%27110%27%20r%3D%2729%27%2F%3E%3Cpath%20d%3D%27M443%2040v82q0%2017%2017%2017%27%2F%3E%3Cpath%20d%3D%27M493%2055v67q0%2017%2017%2017q5%200%209-3%27%2F%3E%3Cpath%20d%3D%27M479%2081h35%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27%23FFCF33%27%20stroke%3D%27%23FFCF33%27%20stroke-width%3D%272.5%27%20stroke-linejoin%3D%27round%27%3E%3Cpolygon%20points%3D%27172.0%2C49.0%20176.5%2C63.0%20167.5%2C63.0%27%2F%3E%3Cpolygon%20points%3D%27195.3%2C53.6%20194.1%2C68.3%20185.8%2C64.9%27%2F%3E%3Cpolygon%20points%3D%27215.1%2C66.9%20208.4%2C79.9%20202.1%2C73.6%27%2F%3E%3Cpolygon%20points%3D%27228.4%2C86.7%20217.1%2C96.2%20213.7%2C87.9%27%2F%3E%3Cpolygon%20points%3D%27233.0%2C110.0%20219.0%2C114.5%20219.0%2C105.5%27%2F%3E%3Cpolygon%20points%3D%27228.4%2C133.3%20213.7%2C132.1%20217.1%2C123.8%27%2F%3E%3Cpolygon%20points%3D%27215.1%2C153.1%20202.1%2C146.4%20208.4%2C140.1%27%2F%3E%3Cpolygon%20points%3D%27195.3%2C166.4%20185.8%2C155.1%20194.1%2C151.7%27%2F%3E%3Cpolygon%20points%3D%27172.0%2C171.0%20167.5%2C157.0%20176.5%2C157.0%27%2F%3E%3Cpolygon%20points%3D%27148.7%2C166.4%20149.9%2C151.7%20158.2%2C155.1%27%2F%3E%3Cpolygon%20points%3D%27128.9%2C153.1%20135.6%2C140.1%20141.9%2C146.4%27%2F%3E%3Cpolygon%20points%3D%27115.6%2C133.3%20126.9%2C123.8%20130.3%2C132.1%27%2F%3E%3Cpolygon%20points%3D%27111.0%2C110.0%20125.0%2C105.5%20125.0%2C114.5%27%2F%3E%3Cpolygon%20points%3D%27115.6%2C86.7%20130.3%2C87.9%20126.9%2C96.2%27%2F%3E%3Cpolygon%20points%3D%27128.9%2C66.9%20141.9%2C73.6%20135.6%2C79.9%27%2F%3E%3Cpolygon%20points%3D%27148.7%2C53.6%20158.2%2C64.9%20149.9%2C68.3%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27172%27%20cy%3D%27110%27%20r%3D%2740%27%20fill%3D%27%23FFCF33%27%2F%3E%3C%2Fsvg%3E"); }
+        body.dark .btn-primary { background: #FFCF33; color: #16262F; }
+        body.dark [id="ahorroMensual"] { background: linear-gradient(135deg, #FFE27A 0%, #FFCF33 100%) !important; -webkit-background-clip: text !important; background-clip: text !important; }
     </style>
 </head>
 <body>
@@ -1080,7 +1089,7 @@
                         <button class="btn-mini" onclick="cerrarDetalleHora()"><i class="ph ph-x"></i></button>
                     </div>
                     <div class="hour-detail-grid">
-                        <div class="hour-detail-item"><div class="l">Gen</div><div class="v" id="hdGen" style="color:#ff6a45;">0</div></div>
+                        <div class="hour-detail-item"><div class="l">Gen</div><div class="v" id="hdGen" style="color:#F5B800;">0</div></div>
                         <div class="hour-detail-item"><div class="l">Dem</div><div class="v" id="hdDem">0</div></div>
                         <div class="hour-detail-item"><div class="l">Carga Bat</div><div class="v" id="hdCarga" style="color:#22c55e;">0</div></div>
                         <div class="hour-detail-item"><div class="l">Desc Bat</div><div class="v" id="hdDesc" style="color:#3b82f6;">0</div></div>
@@ -1093,7 +1102,7 @@
             </div>
 
             <div class="kpi-ribbon">
-                <div class="kpi-mini" style="--accent-color: #ff6a45;">
+                <div class="kpi-mini" style="--accent-color: #F5B800;">
                     <div class="kpi-icon"><i class="ph ph-sun"></i></div>
                     <div class="kpi-info">
                         <div class="kpi-lbl">Generación</div>
@@ -1163,7 +1172,7 @@
                     </div>
                     <div style="margin-top:10px; text-align:center; padding-top:10px; border-top:1px solid var(--line);">
                         <div style="font-size:9px; color:var(--text-faint); font-weight:700; letter-spacing:0.06em;">AHORRO MENSUAL</div>
-                        <div style="font-size:24px; font-weight:800; letter-spacing:-0.03em; background: var(--accent-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height:1.1;" id="ahorroMensual">$0</div>
+                        <div style="font-size:24px; font-weight:800; letter-spacing:-0.03em; background: var(--accent-text-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height:1.1;" id="ahorroMensual">$0</div>
                         <div style="font-size:10px; color:var(--text-soft); font-weight:600; margin-top:2px;">
                             Cobertura: <span id="coberturaPct" style="color:var(--success); font-weight:700;">0%</span>
                         </div>
@@ -1327,7 +1336,7 @@
 <!-- Tour -->
 <div id="tourOverlay" class="tour-overlay">
     <div class="tour-card">
-        <div style="width:52px; height:52px; border-radius:14px; background: var(--accent-grad); color:#fff; display:flex; align-items:center; justify-content:center; margin:0 auto 14px; font-size:26px; box-shadow: 0 8px 20px rgba(255,106,69,0.3);">
+        <div style="width:52px; height:52px; border-radius:14px; background: var(--accent-grad); color:var(--accent-ink); display:flex; align-items:center; justify-content:center; margin:0 auto 14px; font-size:26px; box-shadow: 0 8px 20px rgba(245,184,0,0.3);">
             <i class="ph ph-sparkle"></i>
         </div>
         <h2 style="font-size:17px; font-weight:800; margin:0 0 8px; color:var(--text);" id="tourTitle">Bienvenido</h2>
@@ -2047,6 +2056,16 @@
         setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 2500);
     }
 
+    function toggleDarkMode() {
+        const dark = document.body.classList.toggle('dark');
+        localStorage.setItem('smartEnergy_dark', dark ? '1' : '0');
+        document.getElementById('iconDark').className = dark ? 'ph ph-sun' : 'ph ph-moon';
+        if (typeof chart !== 'undefined' && chart) {
+            chart.data.datasets[1].borderColor = dark ? '#E2E8F0' : '#16262F';
+            chart.update('none');
+        }
+    }
+
     function inicializarGrafica() {
         if (localStorage.getItem('smartEnergy_dark') === '1') {
             document.body.classList.add('dark');
@@ -2059,8 +2078,8 @@
             data: {
                 labels: horasDelDia,
                 datasets: [
-                    { label: 'Generación Solar (kW)', data: [], borderColor: '#ff6a45', backgroundColor: 'rgba(255, 106, 69, 0.15)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 0, order: 4 },
-                    { label: 'Demanda Casa (kW)', data: [], borderColor: '#0f172a', backgroundColor: 'transparent', borderDash: [4, 4], stepped: true, borderWidth: 1.5, pointRadius: 0, order: 3 },
+                    { label: 'Generación Solar (kW)', data: [], borderColor: '#F5B800', backgroundColor: 'rgba(245, 184, 0, 0.15)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 0, order: 4 },
+                    { label: 'Demanda Casa (kW)', data: [], borderColor: document.body.classList.contains('dark') ? '#E2E8F0' : '#16262F', backgroundColor: 'transparent', borderDash: [4, 4], stepped: true, borderWidth: 1.5, pointRadius: 0, order: 3 },
                     { label: 'Carga Batería (kW)', data: [], borderColor: '#22c55e', backgroundColor: 'rgba(34, 197, 94, 0.25)', fill: true, tension: 0.4, borderWidth: 1.5, pointRadius: 0, order: 2, hidden: true },
                     { label: 'Descarga Batería (kW)', data: [], borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.25)', fill: true, tension: 0.4, borderWidth: 1.5, pointRadius: 0, order: 1, hidden: true },
                     { label: 'SOC Batería (%)', data: [], borderColor: '#a855f7', backgroundColor: 'transparent', borderWidth: 1.5, borderDash: [2, 2], pointRadius: 0, order: 0, hidden: true, yAxisID: 'y1' }
